@@ -1,2 +1,14 @@
 # HotelHub
-Hotel management and booking system built with Python, FastAPI, React and GoF design patterns.
+
+HotelHub is a university coursework project for managing a single hotel and its room bookings. It is being developed for the Software Documentation and Design Patterns course at Lviv Polytechnic National University (variant 3).
+
+The planned system supports guests browsing rooms, customers managing bookings, and administrators managing hotel operations and reports. See [requirements](docs/requirements.md) for the scope, business rules and planned design patterns.
+
+## Planned technology
+
+- Backend: Python, FastAPI, SQLAlchemy, Alembic and PostgreSQL.
+- Frontend: React, TypeScript, Vite and Tailwind CSS.
+- Authentication: JWT; communication: REST API; architecture: layered monolith.
+- Testing: Pytest; diagrams: PlantUML; version control: Git and GitHub.
+
+The project is currently at the requirements stage. The application and database have not been initialized.
