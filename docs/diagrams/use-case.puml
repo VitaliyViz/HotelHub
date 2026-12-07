@@ -1,0 +1,94 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 20
+skinparam ranksep 35
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam defaultFontColor #243447
+skinparam packageStyle rectangle
+skinparam ArrowColor #526477
+skinparam actorBorderColor #526477
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #526477
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #526477
+skinparam packageBorderColor #526477
+
+actor Guest
+actor Customer
+actor Administrator as Admin
+
+rectangle "HotelHub" {
+  package "Authentication" as Auth #EAF3FC {
+    usecase "Register" as Register
+    usecase "Authenticate" as Login
+  }
+  package "Room Catalog" as Catalog #EAF3FC {
+    usecase "Browse room catalog" as Browse
+    usecase "Filter rooms" as Filter
+  }
+  package "Booking" as Booking #EAF3FC {
+    usecase "Create booking" as Create
+    usecase "Cancel booking" as Cancel
+    usecase "Extend booking" as Extend
+  }
+  package "Customer Account" as Account #EAF3FC {
+    usecase "Manage profile" as Profile
+    usecase "View booking history" as History
+    usecase "View loyalty points" as ViewPoints
+    usecase "View notifications" as Notifications
+  }
+  package "Administration" as Administration #E8F6F3 {
+    usecase "Manage rooms" as Rooms
+    usecase "Manage room categories" as Categories
+    usecase "Manage bookings" as Bookings
+    usecase "Manage services" as ManageServices
+    usecase "Confirm booking" as Confirm
+    usecase "Record check-in" as CheckIn
+    usecase "Record check-out" as CheckOut
+  }
+  package "Reports" as Reports #E8F6F3 {
+    usecase "View occupancy report" as Occupancy
+    usecase "View monthly revenue report" as Revenue
+    usecase "View room category\npopularity report" as Popularity
+    usecase "View returning customer report" as Returning
+  }
+}
+
+Guest -right- Register
+Guest -right- Login
+Guest -right- Browse
+Guest -right- Filter
+Customer -right- Login
+Customer -right- Browse
+Customer -right- Filter
+Customer -right- Create
+Customer -right- Cancel
+Customer -right- Extend
+Customer -right- Profile
+Customer -right- History
+Customer -right- ViewPoints
+Customer -right- Notifications
+Login -right- Admin
+Rooms -right- Admin
+Categories -right- Admin
+Bookings -right- Admin
+ManageServices -right- Admin
+Confirm -right- Admin
+CheckIn -right- Admin
+CheckOut -right- Admin
+Occupancy -right- Admin
+Revenue -right- Admin
+Popularity -right- Admin
+Returning -right- Admin
+
+Guest -[hidden]down- Customer
+Auth -[hidden]down- Catalog
+Catalog -[hidden]right- Booking
+Booking -[hidden]down- Account
+Booking -[hidden]right- Administration
+Administration -[hidden]down- Reports
+@enduml

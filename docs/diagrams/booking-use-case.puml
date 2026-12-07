@@ -1,0 +1,56 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 25
+skinparam ranksep 40
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam defaultFontColor #243447
+skinparam packageStyle rectangle
+skinparam ArrowColor #526477
+skinparam actorBorderColor #526477
+skinparam usecaseBackgroundColor white
+skinparam usecaseBorderColor #526477
+skinparam rectangleBackgroundColor white
+skinparam rectangleBorderColor #526477
+skinparam packageBorderColor #526477
+
+actor Customer
+actor Administrator as Admin
+
+rectangle "HotelHub" {
+  package "Booking" #EAF3FC {
+    usecase "Create booking" as Create
+    usecase "Select additional services" as Services
+    usecase "Cancel booking" as Cancel
+    usecase "Extend booking" as Extend
+    usecase "Validate dates" as Dates
+    usecase "Check room availability" as Availability
+    usecase "Calculate price" as Price
+  }
+  package "Completion" #E8F6F3 {
+    usecase "Record check-out" as CheckOut
+    usecase "Award loyalty points" as Award
+  }
+}
+
+Customer -right- Create
+Customer -right- Cancel
+Customer -right- Extend
+CheckOut -right- Admin
+
+Services ..> Create : <<extend>>
+Create ..> Dates : <<include>>
+Create ..> Availability : <<include>>
+Create ..> Price : <<include>>
+Extend ..> Availability : <<include>>
+Extend ..> Price : <<include>>
+CheckOut ..> Award : <<include>>
+
+Create -[hidden]down- Cancel
+Cancel -[hidden]down- Extend
+Dates -[hidden]down- Availability
+Availability -[hidden]down- Price
+@enduml
