@@ -1,0 +1,265 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classBorderColor #526477
+skinparam classFontColor #243447
+skinparam ArrowColor #526477
+
+package "Domain entities" {
+  class User {
+    id: UUID
+    name: string
+    email: string
+    passwordHash: string
+    role: UserRole
+  }
+  class RoomCategory {
+    id: UUID
+    name: string
+    baseNightlyRate: Decimal
+  }
+  class Room {
+    id: UUID
+    number: string
+    capacity: int
+    description: string
+    photoReferences: list
+  }
+  class Amenity {
+    id: UUID
+    name: string
+  }
+  class Booking {
+    id: UUID
+    checkIn: date
+    checkOut: date
+    status: BookingStatus
+    nightlyRateSnapshots: list
+    pricingStrategy: string
+    pricingParameters: snapshot
+    total: Decimal
+    confirm()
+    recordCheckIn()
+    recordCheckOut()
+    cancel()
+    extend(newCheckOut)
+  }
+  class AdditionalService {
+    id: UUID
+    type: ServiceType
+    description: string
+    unitPrice: Decimal
+  }
+  class BookingServiceItem {
+    serviceNameSnapshot: string
+    quantity: int
+    unitPriceSnapshot: Decimal
+    lineTotal: Decimal
+  }
+  class LoyaltyTransaction {
+    id: UUID
+    points: int
+    createdAt: datetime
+  }
+  class Notification {
+    id: UUID
+    eventId: UUID
+    message: string
+    createdAt: datetime
+    readAt: datetime?
+  }
+}
+
+package "Pricing — Strategy" {
+  interface PricingStrategy #E8F1FF {
+    +calculateNights(context): NightRates
+  }
+  class StandardPricingStrategy #E8F1FF
+  class SeasonalPricingStrategy #E8F1FF
+  class LongStayPricingStrategy #E8F1FF
+  PricingStrategy <|.. StandardPricingStrategy
+  PricingStrategy <|.. SeasonalPricingStrategy
+  PricingStrategy <|.. LongStayPricingStrategy
+}
+
+package "Service pricing — Decorator" {
+  interface PricingComponent #E8F8EF {
+    +total(): Decimal
+  }
+  class RoomPricingComponent #E8F8EF {
+    nightlyRates: NightRates
+    +total(): Decimal
+  }
+  abstract class ServiceDecorator #E8F8EF {
+    #item: BookingServiceItem
+    +total(): Decimal
+  }
+  class MealsDecorator #E8F8EF
+  class TransferDecorator #E8F8EF
+  class SpaDecorator #E8F8EF
+  PricingComponent <|.. RoomPricingComponent
+  PricingComponent <|.. ServiceDecorator
+  ServiceDecorator <|-- MealsDecorator
+  ServiceDecorator <|-- TransferDecorator
+  ServiceDecorator <|-- SpaDecorator
+  ServiceDecorator o-- "1" PricingComponent : wraps
+  ServiceDecorator --> "1" BookingServiceItem
+}
+
+package "Lifecycle — State" {
+  abstract class BookingState #FFF0DB {
+    +confirm(booking)
+    +checkIn(booking)
+    +checkOut(booking)
+    +cancel(booking)
+    +extend(booking, date)
+  }
+  class PendingState #FFF0DB
+  class ConfirmedState #FFF0DB
+  class CheckedInState #FFF0DB
+  class CompletedState #FFF0DB
+  class CancelledState #FFF0DB
+  BookingState <|-- PendingState
+  BookingState <|-- ConfirmedState
+  BookingState <|-- CheckedInState
+  BookingState <|-- CompletedState
+  BookingState <|-- CancelledState
+}
+
+package "Events — Observer" {
+  class BookingEvent #F4E9FF {
+    id: UUID
+    bookingId: UUID
+    type: string
+    payload: snapshot
+  }
+  class BookingEventPublisher #F4E9FF {
+    +subscribe(subscriber)
+    +unsubscribe(subscriber)
+    +publish(event)
+  }
+  interface BookingEventSubscriber #F4E9FF {
+    +handle(event)
+  }
+  class NotificationSubscriber #F4E9FF
+  class LoyaltySubscriber #F4E9FF
+  BookingEventSubscriber <|.. NotificationSubscriber
+  BookingEventSubscriber <|.. LoyaltySubscriber
+  BookingEventPublisher o-- "0..*" BookingEventSubscriber : notifies
+  BookingEventPublisher ..> BookingEvent
+  NotificationSubscriber ..> Notification : creates
+  LoyaltySubscriber ..> LoyaltyTransaction : creates
+}
+
+package "Construction — Builder" {
+  class BookingBuilder #FFF8D8 {
+    +forCustomer(user): BookingBuilder
+    +forRoom(room): BookingBuilder
+    +withDates(checkIn, checkOut): BookingBuilder
+    +addService(item): BookingBuilder
+    +withPricing(snapshot): BookingBuilder
+    +build(): Booking
+  }
+  BookingBuilder ..> Booking : builds
+}
+
+package "Application — Facade" {
+  class BookingFacade #FFE8E8 {
+    +createBooking(request): Booking
+    +extendBooking(id, checkOut): Booking
+  }
+  interface BookingRepository {
+    +isAvailable(room, checkIn, checkOut, excludeBookingId = null): bool
+    +save(booking)
+  }
+  BookingFacade ..> BookingRepository
+  BookingFacade ..> BookingBuilder
+  BookingFacade ..> PricingStrategy : selects by priority
+  BookingFacade ..> RoomPricingComponent : supplies nightly rates
+  BookingFacade ..> PricingComponent
+}
+
+package "Application services" {
+  class AuthenticationService {
+    +register(details)
+    +authenticate(credentials)
+  }
+  class CatalogService {
+    +browse(filters)
+  }
+  class CustomerAccountService {
+    +manageProfile(user)
+    +bookingHistory(user)
+    +viewPoints(user)
+    +viewNotifications(user)
+  }
+  class AdministrationService {
+    +manageRoomsAndCategories()
+    +manageServices()
+    +manageBookings()
+  }
+  class BookingLifecycleService {
+    +confirm(id)
+    +checkIn(id)
+    +checkOut(id)
+    +cancel(id)
+  }
+  AuthenticationService ..> User
+  CatalogService ..> Room
+  CustomerAccountService ..> User
+  CustomerAccountService ..> Booking
+  AdministrationService ..> Room
+  AdministrationService ..> AdditionalService
+  BookingLifecycleService ..> BookingRepository
+  BookingLifecycleService ..> Booking : transitions
+  BookingLifecycleService ..> BookingEventPublisher : publishes in transaction
+}
+
+package "Reports — Template Method" {
+  abstract class AbstractReportGenerator #E5F7F8 {
+    +generate(period): Report
+    #calculate(data, period): Report
+  }
+  class OccupancyReportGenerator #E5F7F8
+  class MonthlyRevenueReportGenerator #E5F7F8
+  class CategoryPopularityReportGenerator #E5F7F8
+  class ReturningCustomersReportGenerator #E5F7F8
+  interface ReportRepository {
+    +loadData(period): ReportData
+  }
+  AbstractReportGenerator <|-- OccupancyReportGenerator
+  AbstractReportGenerator <|-- MonthlyRevenueReportGenerator
+  AbstractReportGenerator <|-- CategoryPopularityReportGenerator
+  AbstractReportGenerator <|-- ReturningCustomersReportGenerator
+  AbstractReportGenerator ..> ReportRepository
+}
+
+RoomCategory "1" -- "0..*" Room
+Room "0..*" -- "0..*" Amenity
+User "1" -- "0..*" Booking : customer
+Room "1" -- "0..*" Booking
+Booking "1" *-- "0..*" BookingServiceItem
+BookingServiceItem "0..*" --> "1" AdditionalService
+User "1" -- "0..*" LoyaltyTransaction
+Booking "1" -- "0..1" LoyaltyTransaction
+User "1" -- "0..*" Notification : recipient
+Booking --> "1" BookingState : delegates to
+Booking ..> BookingEvent : produces
+BookingFacade ..> Booking : coordinates
+
+legend bottom
+  |= Color |= GoF pattern |
+  | <back:#E8F1FF>   </back> | Strategy |
+  | <back:#E8F8EF>   </back> | Decorator |
+  | <back:#FFF0DB>   </back> | State |
+  | <back:#F4E9FF>   </back> | Observer |
+  | <back:#FFF8D8>   </back> | Builder |
+  | <back:#FFE8E8>   </back> | Facade |
+  | <back:#E5F7F8>   </back> | Template Method |
+endlegend
+@enduml

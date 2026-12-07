@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+class BookingFacade #FFE8E8 {
+  +createBooking(request): Booking
+  +extendBooking(id, checkOut): Booking
+}
+interface BookingRepository {
+  +isAvailable(room, checkIn, checkOut, excludeBookingId = null): bool
+  +save(booking)
+}
+interface PricingStrategy {
+  +calculateNights(context): NightRates
+}
+interface PricingComponent {
+  +total(): Decimal
+}
+class RoomPricingComponent {
+  nightlyRates: NightRates
+}
+class BookingBuilder {
+  +build(): Booking
+}
+class Booking
+BookingFacade ..> BookingRepository : checks and saves
+BookingFacade ..> PricingStrategy : selects
+BookingFacade ..> RoomPricingComponent : supplies rates
+BookingFacade ..> PricingComponent : composes
+BookingFacade ..> BookingBuilder : directs
+BookingBuilder ..> Booking : builds
+PricingComponent <|.. RoomPricingComponent
+@enduml

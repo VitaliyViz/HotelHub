@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+abstract class AbstractReportGenerator #E5F7F8 {
+  +generate(period): Report
+  #calculate(data, period): Report
+}
+class OccupancyReportGenerator #E5F7F8 {
+  #calculate(data, period): Report
+}
+class MonthlyRevenueReportGenerator #E5F7F8 {
+  #calculate(data, period): Report
+}
+class CategoryPopularityReportGenerator #E5F7F8 {
+  #calculate(data, period): Report
+}
+class ReturningCustomersReportGenerator #E5F7F8 {
+  #calculate(data, period): Report
+}
+interface ReportRepository {
+  +loadData(period): ReportData
+}
+class AdministrationService
+AbstractReportGenerator <|-- OccupancyReportGenerator
+AbstractReportGenerator <|-- MonthlyRevenueReportGenerator
+AbstractReportGenerator <|-- CategoryPopularityReportGenerator
+AbstractReportGenerator <|-- ReturningCustomersReportGenerator
+AbstractReportGenerator ..> ReportRepository
+AdministrationService ..> AbstractReportGenerator : selects
+note right of AbstractReportGenerator
+  generate validates the period, loads data,
+  calls calculate and formats the result.
+end note
+@enduml

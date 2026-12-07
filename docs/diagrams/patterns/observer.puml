@@ -1,0 +1,48 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+class BookingLifecycleService {
+  +confirm(id)
+  +checkIn(id)
+  +checkOut(id)
+  +cancel(id)
+}
+class BookingEvent #F4E9FF {
+  id: UUID
+  bookingId: UUID
+  type: string
+  payload: snapshot
+}
+class BookingEventPublisher #F4E9FF {
+  +subscribe(subscriber)
+  +unsubscribe(subscriber)
+  +publish(event)
+}
+interface BookingEventSubscriber #F4E9FF {
+  +handle(event)
+}
+class NotificationSubscriber #F4E9FF {
+  +handle(event)
+}
+class LoyaltySubscriber #F4E9FF {
+  +handle(event)
+}
+class Notification
+class LoyaltyTransaction {
+  points: int
+}
+BookingLifecycleService ..> BookingEventPublisher : publishes
+BookingEventPublisher ..> BookingEvent
+BookingEventPublisher o-- "0..*" BookingEventSubscriber : notifies
+BookingEventSubscriber <|.. NotificationSubscriber
+BookingEventSubscriber <|.. LoyaltySubscriber
+NotificationSubscriber ..> Notification : creates
+LoyaltySubscriber ..> LoyaltyTransaction : creates
+note bottom of BookingEventPublisher
+  Synchronous publication before commit.
+  Subscribers share the lifecycle transaction.
+end note
+@enduml

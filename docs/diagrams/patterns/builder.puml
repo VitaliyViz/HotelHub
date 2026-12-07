@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+class BookingFacade {
+  +createBooking(request): Booking
+}
+class BookingBuilder #FFF8D8 {
+  +forCustomer(user): BookingBuilder
+  +forRoom(room): BookingBuilder
+  +withDates(checkIn, checkOut): BookingBuilder
+  +addService(item): BookingBuilder
+  +withPricing(snapshot): BookingBuilder
+  +build(): Booking
+}
+class Booking {
+  status: BookingStatus
+  total: Decimal
+}
+class User
+class Room
+class BookingServiceItem
+BookingFacade ..> BookingBuilder : directs
+BookingBuilder ..> User
+BookingBuilder ..> Room
+BookingBuilder ..> BookingServiceItem
+BookingBuilder ..> Booking : builds Pending
+Booking "1" *-- "0..*" BookingServiceItem
+@enduml

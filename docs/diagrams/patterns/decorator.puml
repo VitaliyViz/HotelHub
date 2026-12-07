@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+interface PricingComponent #E8F8EF {
+  +total(): Decimal
+}
+class RoomPricingComponent #E8F8EF {
+  nightlyRates: NightRates
+  +total(): Decimal
+}
+abstract class ServiceDecorator #E8F8EF {
+  #item: BookingServiceItem
+  +total(): Decimal
+}
+class MealsDecorator #E8F8EF
+class TransferDecorator #E8F8EF
+class SpaDecorator #E8F8EF
+class BookingServiceItem {
+  quantity: int
+  unitPriceSnapshot: Decimal
+  lineTotal: Decimal
+}
+class BookingFacade
+PricingComponent <|.. RoomPricingComponent
+PricingComponent <|.. ServiceDecorator
+ServiceDecorator <|-- MealsDecorator
+ServiceDecorator <|-- TransferDecorator
+ServiceDecorator <|-- SpaDecorator
+ServiceDecorator o-- "1" PricingComponent : wraps
+ServiceDecorator --> "1" BookingServiceItem : charges
+BookingFacade ..> PricingComponent : composes chain
+@enduml

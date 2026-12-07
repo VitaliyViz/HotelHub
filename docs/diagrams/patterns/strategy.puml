@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+class BookingFacade {
+  +createBooking(request)
+  +extendBooking(id, checkOut)
+}
+interface PricingStrategy #E8F1FF {
+  +calculateNights(context): NightRates
+}
+class StandardPricingStrategy #E8F1FF
+class SeasonalPricingStrategy #E8F1FF
+class LongStayPricingStrategy #E8F1FF
+class RoomPricingComponent {
+  nightlyRates: NightRates
+  +total(): Decimal
+}
+class Booking {
+  pricingStrategy: string
+  pricingParameters: snapshot
+  nightlyRateSnapshots: list
+}
+PricingStrategy <|.. StandardPricingStrategy
+PricingStrategy <|.. SeasonalPricingStrategy
+PricingStrategy <|.. LongStayPricingStrategy
+BookingFacade ..> PricingStrategy : selects
+BookingFacade ..> RoomPricingComponent : supplies rates
+BookingFacade ..> Booking : stores snapshot
+note right of PricingStrategy
+  Select one: long-stay, seasonal, standard.
+  Extension uses the saved strategy and parameters.
+end note
+@enduml

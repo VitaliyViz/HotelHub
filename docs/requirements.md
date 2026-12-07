@@ -30,11 +30,11 @@ HotelHub manages rooms and bookings for one hotel.
 ## Business rules
 
 - **BR-01:** Bookings for the same room must not overlap. A check-out and another check-in on the same date are permitted.
-- **BR-02:** Check-out must be later than check-in.
-- **BR-03:** Booking cost is calculated from the stay duration, applicable pricing strategy and selected services.
+- **BR-02:** A stay is at least one night; check-out is exclusive and must be later than check-in. The hotel uses Europe/Kyiv time, with standard check-in at 14:00 and check-out at 12:00.
+- **BR-03:** Booking cost is in UAH, calculated with Decimal and ROUND_HALF_UP to two decimal places. Use one strategy: long-stay (10% off for seven or more nights), otherwise seasonal (20% surcharge on June, July and August nights if the stay includes any), otherwise standard (base nightly rate). Strategies do not stack. Selected services use explicit quantities and stored unit prices.
 - **BR-04:** After a booking reaches Completed, it awards loyalty points equal to 5% of its cost, rounded down to whole points, only once per booking.
-- **BR-05:** A booking can be extended only after an availability check confirms that the room remains available for the extended period.
-- **BR-06:** Customers may cancel their own Pending or Confirmed bookings before check-in.
+- **BR-05:** A booking can be extended only after an availability check confirms that the room remains available for the extended period. Preserve existing price snapshots and calculate additional nights using the originally stored strategy and parameters.
+- **BR-06:** Customers may cancel their own Pending or Confirmed bookings before scheduled check-in at 14:00 Europe/Kyiv, provided check-in has not already occurred.
 - **BR-07:** Administrative operations are restricted to administrators.
 - **BR-08:** Revenue is calculated from completed bookings.
 - **BR-09:** Booking statuses are Pending, Confirmed, CheckedIn, Completed and Cancelled. Completed and Cancelled are terminal states.

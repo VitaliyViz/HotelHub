@@ -30,14 +30,14 @@ Actors are shown separately: authentication or browsing alone does not imply tha
 
 ### Cancel booking
 
-- **Preconditions:** The customer is authenticated, owns the booking, its status is Pending or Confirmed, and cancellation is requested before check-in.
+- **Preconditions:** The customer is authenticated, owns the booking, its status is Pending or Confirmed, check-in has not occurred, and cancellation is requested before 14:00 on the check-in date in Europe/Kyiv.
 - **Success:** The booking becomes Cancelled, a terminal status.
 - **Failure:** If any precondition fails, the booking remains unchanged.
 
 ### Extend booking
 
 - **Preconditions:** The customer is authenticated and owns the booking; the requested check-out is later than the current check-out; an availability check confirms that the room is free for the extended period. Completed and Cancelled bookings cannot be extended because they are terminal.
-- **Success:** The check-out date and calculated booking cost are updated.
+- **Success:** The check-out date and calculated booking cost are updated; previous prices are preserved and added nights use the saved pricing strategy and parameters.
 - **Failure:** If the extension is invalid or the room is unavailable, the booking remains unchanged.
 
 ## Functional requirement traceability

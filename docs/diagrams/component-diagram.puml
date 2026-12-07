@@ -1,0 +1,31 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam defaultFontName Arial
+skinparam defaultFontColor #243447
+skinparam componentBackgroundColor #F3F8FC
+skinparam componentBorderColor #526477
+skinparam databaseBackgroundColor #F3F8FC
+skinparam databaseBorderColor #526477
+skinparam ArrowColor #526477
+
+component "Frontend\nReact / TypeScript / Vite / Tailwind" as Frontend
+package "HotelHub backend: layered monolith" {
+  component "API\nFastAPI routers, validation, auth" as API
+  component "Application\nuse cases, facade, repository interfaces" as Application
+  component "Domain\nentities, rules, patterns" as Domain
+  component "Infrastructure\nSQLAlchemy repositories, transactions" as Infrastructure
+}
+database "PostgreSQL" as DB
+
+Frontend --> API : REST / HTTP
+API ..> Application : calls use cases
+Application ..> Domain : uses rules
+Infrastructure ..> Application : implements interfaces
+Infrastructure ..> Domain : maps entities
+Infrastructure --> DB : SQL
+API -[hidden]right- Infrastructure
+Infrastructure -[hidden]right- DB
+@enduml

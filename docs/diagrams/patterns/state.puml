@@ -1,0 +1,48 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classBorderColor #526477
+hide empty members
+class Booking {
+  status: BookingStatus
+  +confirm()
+  +recordCheckIn()
+  +recordCheckOut()
+  +cancel()
+  +extend(newCheckOut)
+}
+abstract class BookingState #FFF0DB {
+  +confirm(booking)
+  +checkIn(booking)
+  +checkOut(booking)
+  +cancel(booking)
+  +extend(booking, date)
+}
+class PendingState #FFF0DB {
+  +confirm(booking)
+  +cancel(booking)
+  +extend(booking, date)
+}
+class ConfirmedState #FFF0DB {
+  +checkIn(booking)
+  +cancel(booking)
+  +extend(booking, date)
+}
+class CheckedInState #FFF0DB {
+  +checkOut(booking)
+  +extend(booking, date)
+}
+class CompletedState #FFF0DB
+class CancelledState #FFF0DB
+Booking --> "1" BookingState : delegates
+BookingState <|-- PendingState
+BookingState <|-- ConfirmedState
+BookingState <|-- CheckedInState
+BookingState <|-- CompletedState
+BookingState <|-- CancelledState
+note bottom of BookingState
+  Terminal states reject changes; other invalid
+  transitions are rejected by state behavior.
+end note
+@enduml
