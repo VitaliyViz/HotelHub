@@ -30,7 +30,7 @@ These seven patterns are a preliminary design, not an implementation. Interfaces
 
 **Interactions:** The application checks actor authorization and availability, then invokes state behavior under a transaction; check-out produces a completion event for Observer. The builder creates a Pending booking.
 
-**Benefits and trade-offs:** Transition rules are explicit and testable, at the cost of five small classes. State checks never replace server-side authorization or the database availability constraint.
+**Benefits and trade-offs:** Transition rules are explicit and testable, at the cost of five small classes. State checks never replace server-side authorization or the database availability constraint. Check-in also requires that no other booking for the room is CheckedIn; extension requires an active room. The shared room-first locking protocol is described in architecture.
 
 ## 4. Observer — notifications and loyalty
 

@@ -12,7 +12,7 @@ skinparam ArrowColor #526477
 Pending --> Confirmed : administrator confirms
 Pending --> Cancelled : customer cancels [owner, before check-in]
 Confirmed --> Cancelled : customer cancels [owner, before check-in]
-Confirmed --> CheckedIn : administrator checks in\n[local date >= check-in and < check-out]
+Confirmed --> CheckedIn : administrator checks in\n[local date within stay; no other CheckedIn]
 CheckedIn --> Completed : administrator checks out\n[instant >= checked_in_at] / award loyalty once
 
 Pending --> Pending : customer extends [owner, valid dates, available]
@@ -31,7 +31,7 @@ note right of Completed
 end note
 note bottom of CheckedIn
   Extension requires a new check-out later than the
-  existing check-out and the current local date.
+  existing check-out and the current local date; room is active.
   Completed and Cancelled are terminal states.
 end note
 @enduml

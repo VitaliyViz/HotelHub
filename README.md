@@ -13,8 +13,25 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, the preliminary layered architecture and the seven GoF patterns are documented. The backend, frontend and database have not yet been initialized.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The backend, frontend and database have not yet been initialized.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
 - [Design patterns](docs/patterns.md)
+- [Database design](docs/database.md)
+- [REST API contract](docs/api.md)
+- [Implementation plan](docs/implementation-plan.md)
+
+## Diagrams
+
+- [Use cases](docs/diagrams/use-case.puml) and [booking detail](docs/diagrams/booking-use-case.puml) ([description](docs/diagrams/use-case-description.md)).
+- [Class overview](docs/diagrams/class-diagram.puml), [full class model](docs/diagrams/class-diagram-full.puml), [pattern diagrams](docs/diagrams/class-diagram-description.md) and [components](docs/diagrams/component-diagram.puml).
+- [Database ER](docs/diagrams/er-diagram.puml), [booking sequence](docs/diagrams/booking-sequence.puml) and [booking state](docs/diagrams/booking-state.puml) ([description](docs/diagrams/database-and-behavior-description.md)).
+
+Previously rendered SVG files are stored in [diagram exports](docs/diagrams/exports/); some may be stale and not all source diagrams have exports. They have not been verified against current sources.
+
+To render diagrams with a local `plantuml` executable, run `python scripts/render_diagrams.py`; alternatively use `python scripts/render_diagrams.py --jar path/to/plantuml.jar` with Java. Output goes to `docs/diagrams/exports/`. The script detects duplicate basenames, rejects invalid SVG responses and preserves previous exports on failure. Sources with external includes are rejected. To explicitly permit sending each diagram source to the official PlantUML server when no local renderer exists, use `python scripts/render_diagrams.py --server`. This opt-in sends diagram source text to the server; do not run it if that disclosure is inappropriate.
+
+## Planned implementation
+
+Initialize the project, create persistence and seed data, implement authentication and the catalog, then booking creation and lifecycle. Follow with administration and reports, customer and administrator pages, integration tests and final documentation. See the [reviewable stages and traceability](docs/implementation-plan.md) for acceptance criteria and tests.

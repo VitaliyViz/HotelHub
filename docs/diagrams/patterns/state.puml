@@ -44,7 +44,8 @@ BookingState <|-- CheckedInState
 BookingState <|-- CompletedState
 BookingState <|-- CancelledState
 note bottom of BookingState
-  Check-in: Confirmed and local date within stay.
+  Check-in: Confirmed, local date within stay,
+  and no other booking for the room is CheckedIn.
   Check-out: CheckedIn and instant >= checkedInAt.
   Terminal states and invalid transitions reject changes.
 end note

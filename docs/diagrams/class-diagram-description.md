@@ -12,6 +12,8 @@ The [overall class diagram](class-diagram.puml) is a compact report view of the 
 
 These are complementary views of one preliminary conceptual model; types such as `UUID`, `NightRates`, `ReportData` and snapshots are descriptive and do not imply additional classes. Fields shown are representative, not a complete database schema. The [component diagram](component-diagram.puml) shows layer dependencies, not deployment nodes.
 
+Existing [SVG exports](exports/) may be stale; compare them with the PlantUML sources before use.
+
 ## Entity relationships
 
 A room belongs to one category, has historical activity periods and can have many amenities; an amenity can describe many rooms. Room and service activity flags control new selections. A user may own many bookings; each booking has one customer and one room and stores lifecycle timestamps. Booking composes its service items, each of which references one catalog service while retaining its own price and name snapshot. A booking has at most one loyalty transaction, which also belongs to its customer. Notifications belong to their recipient. Photo references and per-night price snapshots are attributes rather than separate entities in this preliminary model.

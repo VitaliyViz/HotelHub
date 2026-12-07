@@ -8,6 +8,7 @@ skinparam sequenceParticipantBorderColor #526477
 skinparam sequenceParticipantBackgroundColor #F3F8FC
 skinparam sequenceLifeLineBorderColor #94A3B8
 actor Customer
+participant "React frontend" as Frontend
 participant "FastAPI router" as API
 participant "Authentication /\nauthorization" as Auth
 participant "BookingFacade" as Facade #FFE8E8
@@ -19,16 +20,17 @@ participant "BookingBuilder" as Builder #FFF8D8
 participant "BookingEventPublisher" as Publisher #F4E9FF
 participant "NotificationSubscriber" as Notify #F4E9FF
 
-Customer -> API : POST booking + JWT
+Customer -> Frontend : submit booking
+Frontend -> API : POST booking + JWT
 API -> Auth : validate JWT and customer role
 alt authentication or authorization fails
   Auth --> API : denied
-  API --> Customer : 401 / 403
+  API --> Frontend : 401 / 403
 else authenticated customer
   Auth --> API : customer identity
   API -> API : validate request shape and dates
   alt invalid request or dates
-    API --> Customer : validation error
+    API --> Frontend : validation error
   else valid request
     API -> Facade : createBooking(customer, request)
     Facade -> DB : BEGIN
@@ -40,7 +42,7 @@ else authenticated customer
     alt invalid selection or domain validation
       Facade -> DB : ROLLBACK
       Facade --> API : validation error
-      API --> Customer : validation error
+      API --> Frontend : validation error
     else valid selection
       Facade -> Repo : isAvailable(room, dates)
       Repo -> DB : query active overlapping bookings
@@ -49,7 +51,7 @@ else authenticated customer
       alt unavailable
         Facade -> DB : ROLLBACK
         Facade --> API : room unavailable
-        API --> Customer : conflict
+        API --> Frontend : conflict
       else available
         Facade -> Strategy : select policy; calculateNights(context)
         Strategy --> Facade : saved nightly rates
@@ -69,7 +71,7 @@ else authenticated customer
           Repo --> Facade : availability conflict
           Facade -> DB : ROLLBACK
           Facade --> API : room unavailable
-          API --> Customer : conflict
+          API --> Frontend : conflict
         else insert succeeds
           DB --> Repo : persisted within transaction
           Repo --> Facade : saved
@@ -81,7 +83,7 @@ else authenticated customer
             Publisher --> Facade : error
             Facade -> DB : ROLLBACK
             Facade --> API : operation failed
-            API --> Customer : error
+            API --> Frontend : error
           else subscriber succeeds
             Notify --> Publisher : completed
             Publisher --> Facade : completed
@@ -90,11 +92,11 @@ else authenticated customer
               DB --> Facade : error
               Facade -> DB : ROLLBACK
               Facade --> API : operation failed
-              API --> Customer : error
+              API --> Frontend : error
             else commit succeeds
               DB --> Facade : committed
               Facade --> API : booking
-              API --> Customer : 201 Created
+              API --> Frontend : 201 Created
             end
           end
         end
@@ -102,4 +104,5 @@ else authenticated customer
     end
   end
 end
+Frontend --> Customer : show result or error
 @enduml

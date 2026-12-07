@@ -40,6 +40,9 @@ HotelHub manages rooms and bookings for one hotel.
 - **BR-09:** Booking statuses are Pending, Confirmed, CheckedIn, Completed and Cancelled. Completed and Cancelled are terminal states.
 - **BR-10:** Check-in requires a Confirmed booking and a local date from its scheduled check-in date inclusive to its check-out date exclusive. Check-out requires a CheckedIn booking and cannot precede the recorded check-in instant; early check-out is allowed. Both operations are performed by an administrator.
 - **BR-11:** Only active rooms and additional services may be selected for new bookings. Deactivation preserves historical records.
+- **BR-12:** Public registration always creates a Customer; administrator accounts are provisioned separately.
+- **BR-13:** Check-in is prohibited while another booking for the same room is CheckedIn.
+- **BR-14:** A room cannot be deactivated while it has Pending, Confirmed or CheckedIn bookings. Extensions require an active room.
 
 ## Non-functional requirements
 

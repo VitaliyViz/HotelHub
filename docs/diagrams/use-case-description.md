@@ -12,12 +12,12 @@ Actors are shown separately: authentication or browsing alone does not imply tha
 
 ## Main use cases and relationships
 
-- **Authentication and catalog:** guests register; all three roles can authenticate. Guests and customers browse rooms, including categories, photographs and descriptions, and filter by price, capacity, amenities and availability.
+- **Authentication and catalog:** guests register as Customers; administrators are provisioned separately. All three roles can authenticate. Guests and customers browse rooms, including categories, photographs and descriptions, and filter by price, capacity, amenities and availability.
 - **Create booking:** includes date validation, room availability checking and price calculation. Selecting meals, transfer or SPA optionally extends booking creation; selected services contribute to the price.
 - **Cancel booking:** a customer cancels their own qualifying booking before check-in.
 - **Extend booking:** includes date validation, an availability check and price recalculation for the revised stay and selected services.
 - **Customer account:** customers manage their profile and view booking history, loyalty points and in-app notifications. The system provides notifications about relevant booking events and points.
-- **Administration:** administrators manage rooms, categories, bookings and services, confirm bookings and record check-in and check-out. Recording check-out completes the booking and includes awarding loyalty points once; the award is 5% of the completed booking cost, rounded down.
+- **Administration:** administrators manage rooms, categories, bookings and services, confirm bookings and record check-in and check-out. Room deactivation requires no Pending, Confirmed or CheckedIn bookings; check-in requires that no other booking for the room is CheckedIn. Recording check-out completes the booking and includes awarding loyalty points once; the award is 5% of the completed booking cost, rounded down.
 - **Reports:** administrators view separate occupancy, monthly revenue, room category popularity and returning customer reports. Revenue uses completed bookings.
 
 ## Preconditions and postconditions
@@ -36,7 +36,7 @@ Actors are shown separately: authentication or browsing alone does not imply tha
 
 ### Extend booking
 
-- **Preconditions:** The customer is authenticated and owns the booking; the requested check-out is later than both the current check-out and the current Europe/Kyiv date; an availability check confirms that the room is free for the extended period. Completed and Cancelled bookings cannot be extended because they are terminal.
+- **Preconditions:** The customer is authenticated and owns the booking; the room is active; the requested check-out is later than both the current check-out and the current Europe/Kyiv date; an availability check confirms that the room is free for the extended period. Completed and Cancelled bookings cannot be extended because they are terminal.
 - **Success:** The check-out date and calculated booking cost are updated; previous prices are preserved and added nights use the saved pricing strategy and parameters.
 - **Failure:** If the extension is invalid or the room is unavailable, the booking remains unchanged.
 
