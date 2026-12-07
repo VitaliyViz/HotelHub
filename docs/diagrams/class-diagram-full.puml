@@ -29,6 +29,12 @@ package "Domain entities" {
     capacity: int
     description: string
     photoReferences: list
+    isActive: bool
+    createdAt: datetime
+  }
+  class RoomActivityPeriod {
+    startDate: date
+    endDate: date?
   }
   class Amenity {
     id: UUID
@@ -43,6 +49,12 @@ package "Domain entities" {
     pricingStrategy: string
     pricingParameters: snapshot
     total: Decimal
+    createdAt: datetime
+    updatedAt: datetime
+    confirmedAt: datetime?
+    checkedInAt: datetime?
+    completedAt: datetime?
+    cancelledAt: datetime?
     confirm()
     recordCheckIn()
     recordCheckOut()
@@ -54,6 +66,7 @@ package "Domain entities" {
     type: ServiceType
     description: string
     unitPrice: Decimal
+    isActive: bool
   }
   class BookingServiceItem {
     serviceNameSnapshot: string
@@ -174,6 +187,7 @@ package "Application — Facade" {
     +extendBooking(id, checkOut): Booking
   }
   interface BookingRepository {
+    +getById(id, forUpdate = false): Booking
     +isAvailable(room, checkIn, checkOut, excludeBookingId = null): bool
     +save(booking)
   }
@@ -240,6 +254,7 @@ package "Reports — Template Method" {
 }
 
 RoomCategory "1" -- "0..*" Room
+Room "1" *-- "0..*" RoomActivityPeriod
 Room "0..*" -- "0..*" Amenity
 User "1" -- "0..*" Booking : customer
 Room "1" -- "0..*" Booking
@@ -251,6 +266,7 @@ User "1" -- "0..*" Notification : recipient
 Booking --> "1" BookingState : delegates to
 Booking ..> BookingEvent : produces
 BookingFacade ..> Booking : coordinates
+BookingFacade ..> BookingEventPublisher : publishes in transaction
 
 legend bottom
   |= Color |= GoF pattern |

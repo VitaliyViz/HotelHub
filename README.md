@@ -11,4 +11,10 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 - Authentication: JWT; communication: REST API; architecture: layered monolith.
 - Testing: Pytest; diagrams: PlantUML; version control: Git and GitHub.
 
-The project is currently at the requirements stage. The application and database have not been initialized.
+## Current stage
+
+Requirements, use cases, the preliminary layered architecture and the seven GoF patterns are documented. The backend, frontend and database have not yet been initialized.
+
+- [Requirements](docs/requirements.md)
+- [Architecture and domain model](docs/architecture.md)
+- [Design patterns](docs/patterns.md)

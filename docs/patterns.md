@@ -26,7 +26,7 @@ These seven patterns are a preliminary design, not an implementation. Interfaces
 
 **Problem and fit:** Each status allows different actions. State moves transition behavior out of a growing set of status checks.
 
-**Participants:** `Booking` is the context, storing a status and delegating operations to `BookingState`. `PendingState` permits confirmation or eligible cancellation; `ConfirmedState` permits check-in or eligible cancellation; `CheckedInState` permits check-out; `CompletedState` and `CancelledState` reject lifecycle changes. Pending, Confirmed and CheckedIn permit extension after application-level availability validation; terminal states reject it. The customer may cancel only their own Pending or Confirmed booking before check-in. Invalid operations raise a domain error. The state sets the new status and emits the appropriate domain event; state instances are reconstructed from the persisted status and do not persist framework objects.
+**Participants:** `Booking` is the context, storing a status and delegating operations to `BookingState`. `PendingState` permits confirmation or eligible cancellation; `ConfirmedState` permits check-in on or after the scheduled check-in date and before the check-out date, or eligible cancellation; `CheckedInState` permits check-out at or after the recorded check-in instant, including early check-out. Dates use Europe/Kyiv. `CompletedState` and `CancelledState` reject lifecycle changes. Pending, Confirmed and CheckedIn permit extension after date and availability validation; terminal states reject it. The customer may cancel only their own Pending or Confirmed booking before check-in. Invalid operations raise a domain error. The state sets the new status and emits the appropriate domain event; state instances are reconstructed from the persisted status and do not persist framework objects.
 
 **Interactions:** The application checks actor authorization and availability, then invokes state behavior under a transaction; check-out produces a completion event for Observer. The builder creates a Pending booking.
 
@@ -38,7 +38,7 @@ These seven patterns are a preliminary design, not an implementation. Interfaces
 
 **Participants:** `BookingEventPublisher` supports `subscribe`, `unsubscribe` and synchronous in-process `publish` to `BookingEventSubscriber` implementations. `NotificationSubscriber` creates in-app notifications for relevant booking events and loyalty awards. `LoyaltySubscriber` handles completion by recording `floor(completed total × 0.05)` whole points in a `LoyaltyTransaction` and publishes a loyalty-awarded event in the same transaction for notification.
 
-**Interactions:** State emits events; the lifecycle service publishes them synchronously before commit. Subscribers use the same database session and transaction, never commit independently, and propagate errors. The booking change, loyalty award and notifications commit together or all roll back. A unique loyalty booking ID, row locking and state validation prevent duplicate awards. See the transaction protocol in architecture.
+**Interactions:** The facade publishes creation and extension events, and the lifecycle service publishes state events, synchronously before commit in the operation's transaction. Subscribers use the same database session and transaction, never commit independently, and propagate errors. The booking change, loyalty award and notifications commit together or all roll back. A unique loyalty booking ID, row locking and state validation prevent duplicate awards. See the transaction protocol in architecture.
 
 **Benefits and trade-offs:** Subscribers are independent and completion and its effects are atomic. Subscriber failure causes the whole operation to fail; there is no background retry or durable event queue.
 
@@ -58,7 +58,7 @@ These seven patterns are a preliminary design, not an implementation. Interfaces
 
 **Participants:** `BookingFacade` is the facade and application entry point. It coordinates a `BookingRepository`, selected strategy, pricing component chain and `BookingBuilder`; transaction management is supplied by the application/infrastructure boundary.
 
-**Interactions:** On creation it validates inputs, checks availability, calculates snapshots, builds and persists within one transaction; a database conflict is returned as unavailable. Extension checks ownership, state and availability excluding the current booking, appends priced nights, recalculates the total and persists atomically. A lifecycle service applies State transitions and invokes the synchronous Observer publisher within the same transaction.
+**Interactions:** On creation it validates inputs, checks availability, calculates snapshots, builds, persists and publishes a creation event within one transaction; a database conflict is returned as unavailable. Extension retrieves the booking with a row lock, checks ownership, state, dates and availability excluding the current booking, appends priced nights, recalculates the total, persists and publishes an extension event in the same transaction. A lifecycle service locks bookings for State transitions and invokes the same synchronous Observer publisher.
 
 **Benefits and trade-offs:** The API stays simple and workflow sequencing is explicit; the facade must remain an orchestrator rather than absorb domain rules.
 
@@ -68,6 +68,6 @@ These seven patterns are a preliminary design, not an implementation. Interfaces
 
 **Participants:** `AbstractReportGenerator.generate(period)` validates the period, loads data through `ReportRepository`, calls abstract `calculate(data, period)`, and formats the result. `OccupancyReportGenerator`, `MonthlyRevenueReportGenerator`, `CategoryPopularityReportGenerator` and `ReturningCustomersReportGenerator` implement the calculation hook. Revenue filters completed bookings and groups totals by completion month.
 
-**Interactions:** An authorized admin use case selects the generator; report data uses saved booking totals and dates, not current room or service prices. No report changes booking state.
+**Interactions:** An authorized admin use case selects the generator; report data uses saved booking totals, actual lifecycle timestamps and room activity history, not current room or service prices. Completed stays count toward historical occupancy; precise report intervals and formulas are defined in architecture. No report changes booking state.
 
 **Benefits and trade-offs:** Shared validation and formatting stay consistent, but inheritance makes the workflow less flexible; only meaningful variation belongs in hooks.

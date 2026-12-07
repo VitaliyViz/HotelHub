@@ -46,6 +46,7 @@ Create ..> Dates : <<include>>
 Create ..> Availability : <<include>>
 Create ..> Price : <<include>>
 Extend ..> Availability : <<include>>
+Extend ..> Dates : <<include>>
 Extend ..> Price : <<include>>
 CheckOut ..> Award : <<include>>
 

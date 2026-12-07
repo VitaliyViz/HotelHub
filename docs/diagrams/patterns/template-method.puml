@@ -33,5 +33,7 @@ AdministrationService ..> AbstractReportGenerator : selects
 note right of AbstractReportGenerator
   generate validates the period, loads data,
   calls calculate and formats the result.
+  Occupancy includes actual completed stays;
+  revenue uses the completion month.
 end note
 @enduml

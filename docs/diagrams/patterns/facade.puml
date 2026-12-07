@@ -9,6 +9,7 @@ class BookingFacade #FFE8E8 {
   +extendBooking(id, checkOut): Booking
 }
 interface BookingRepository {
+  +getById(id, forUpdate = false): Booking
   +isAvailable(room, checkIn, checkOut, excludeBookingId = null): bool
   +save(booking)
 }
@@ -25,11 +26,15 @@ class BookingBuilder {
   +build(): Booking
 }
 class Booking
+class BookingEventPublisher {
+  +publish(event)
+}
 BookingFacade ..> BookingRepository : checks and saves
 BookingFacade ..> PricingStrategy : selects
 BookingFacade ..> RoomPricingComponent : supplies rates
 BookingFacade ..> PricingComponent : composes
 BookingFacade ..> BookingBuilder : directs
+BookingFacade ..> BookingEventPublisher : publishes in transaction
 BookingBuilder ..> Booking : builds
 PricingComponent <|.. RoomPricingComponent
 @enduml

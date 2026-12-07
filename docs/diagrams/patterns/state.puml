@@ -6,6 +6,8 @@ skinparam classBorderColor #526477
 hide empty members
 class Booking {
   status: BookingStatus
+  checkedInAt: datetime?
+  completedAt: datetime?
   +confirm()
   +recordCheckIn()
   +recordCheckOut()
@@ -42,7 +44,8 @@ BookingState <|-- CheckedInState
 BookingState <|-- CompletedState
 BookingState <|-- CancelledState
 note bottom of BookingState
-  Terminal states reject changes; other invalid
-  transitions are rejected by state behavior.
+  Check-in: Confirmed and local date within stay.
+  Check-out: CheckedIn and instant >= checkedInAt.
+  Terminal states and invalid transitions reject changes.
 end note
 @enduml

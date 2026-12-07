@@ -10,6 +10,10 @@ class BookingLifecycleService {
   +checkOut(id)
   +cancel(id)
 }
+class BookingFacade {
+  +createBooking(request)
+  +extendBooking(id, checkOut)
+}
 class BookingEvent #F4E9FF {
   id: UUID
   bookingId: UUID
@@ -35,6 +39,7 @@ class LoyaltyTransaction {
   points: int
 }
 BookingLifecycleService ..> BookingEventPublisher : publishes
+BookingFacade ..> BookingEventPublisher : publishes
 BookingEventPublisher ..> BookingEvent
 BookingEventPublisher o-- "0..*" BookingEventSubscriber : notifies
 BookingEventSubscriber <|.. NotificationSubscriber

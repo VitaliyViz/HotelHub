@@ -21,15 +21,23 @@ package "Domain" {
 }
   class Room {
   capacity: int
+  isActive: bool
+}
+  class RoomActivityPeriod {
+  startDate: date
+  endDate: date?
 }
   class Amenity
   class Booking {
     checkIn, checkOut: date
     status: BookingStatus
+    checkedInAt: datetime?
+    completedAt: datetime?
     total: Decimal
 }
   class AdditionalService {
   unitPrice: Decimal
+  isActive: bool
 }
   class BookingServiceItem {
   quantity: int
@@ -40,6 +48,7 @@ package "Domain" {
 }
   class Notification
   RoomCategory "1" -- "0..*" Room
+  Room "1" *-- "0..*" RoomActivityPeriod
   Room "0..*" -- "0..*" Amenity
   User "1" -- "0..*" Booking : customer
   Room "1" -- "0..*" Booking
@@ -59,6 +68,7 @@ package "Application services" {
   AuthenticationService -[hidden]right- CatalogService
   CustomerAccountService -[hidden]right- AdministrationService
   interface BookingRepository {
+    +getById(id, forUpdate = false): Booking
     +isAvailable(room, dates, excludeBookingId): bool
     +save(booking)
 }
@@ -156,6 +166,7 @@ Booking --> "1" BookingState
 Booking ..> BookingEvent : produces
 BookingLifecycleService ..> Booking : transitions
 BookingLifecycleService ..> BookingEventPublisher : publishes
+BookingFacade ..> BookingEventPublisher : publishes
 ServiceDecorator --> "1" BookingServiceItem
 NotificationSubscriber ..> Notification : creates
 LoyaltySubscriber ..> LoyaltyTransaction : creates
