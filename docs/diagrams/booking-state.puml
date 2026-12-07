@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam stateBackgroundColor #F3F8FC
+skinparam stateBorderColor #526477
+skinparam stateFontColor #243447
+skinparam ArrowColor #526477
+
+[*] --> Pending : customer creates booking
+Pending --> Confirmed : administrator confirms
+Pending --> Cancelled : customer cancels [owner, before check-in]
+Confirmed --> Cancelled : customer cancels [owner, before check-in]
+Confirmed --> CheckedIn : administrator checks in\n[local date >= check-in and < check-out]
+CheckedIn --> Completed : administrator checks out\n[instant >= checked_in_at] / award loyalty once
+
+Pending --> Pending : customer extends [owner, valid dates, available]
+Confirmed --> Confirmed : customer extends [owner, valid dates, available]
+CheckedIn --> CheckedIn : customer extends [owner, valid dates, available]
+Completed --> [*]
+Cancelled --> [*]
+
+note right of Cancelled
+  Cancellation deadline: before 14:00 on check-in
+  date in Europe/Kyiv; check-in must not have occurred.
+end note
+note right of Completed
+  Completion, loyalty award and notifications
+  commit or roll back in one transaction.
+end note
+note bottom of CheckedIn
+  Extension requires a new check-out later than the
+  existing check-out and the current local date.
+  Completed and Cancelled are terminal states.
+end note
+@enduml

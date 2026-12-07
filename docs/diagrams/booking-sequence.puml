@@ -1,0 +1,105 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequenceArrowColor #526477
+skinparam sequenceParticipantBorderColor #526477
+skinparam sequenceParticipantBackgroundColor #F3F8FC
+skinparam sequenceLifeLineBorderColor #94A3B8
+actor Customer
+participant "FastAPI router" as API
+participant "Authentication /\nauthorization" as Auth
+participant "BookingFacade" as Facade #FFE8E8
+participant "BookingRepository" as Repo
+database "PostgreSQL" as DB
+participant "PricingStrategy" as Strategy #E8F1FF
+participant "PricingComponent /\nservice decorators" as Pricing #E8F8EF
+participant "BookingBuilder" as Builder #FFF8D8
+participant "BookingEventPublisher" as Publisher #F4E9FF
+participant "NotificationSubscriber" as Notify #F4E9FF
+
+Customer -> API : POST booking + JWT
+API -> Auth : validate JWT and customer role
+alt authentication or authorization fails
+  Auth --> API : denied
+  API --> Customer : 401 / 403
+else authenticated customer
+  Auth --> API : customer identity
+  API -> API : validate request shape and dates
+  alt invalid request or dates
+    API --> Customer : validation error
+  else valid request
+    API -> Facade : createBooking(customer, request)
+    Facade -> DB : BEGIN
+    Facade -> Repo : validate active room and services; lock rows
+    Repo -> DB : SELECT ... FOR UPDATE
+    DB --> Repo : catalog data
+    Repo --> Facade : active selection
+    Facade -> Facade : validate hotel-local dates and selection
+    alt invalid selection or domain validation
+      Facade -> DB : ROLLBACK
+      Facade --> API : validation error
+      API --> Customer : validation error
+    else valid selection
+      Facade -> Repo : isAvailable(room, dates)
+      Repo -> DB : query active overlapping bookings
+      DB --> Repo : result
+      Repo --> Facade : availability
+      alt unavailable
+        Facade -> DB : ROLLBACK
+        Facade --> API : room unavailable
+        API --> Customer : conflict
+      else available
+        Facade -> Strategy : select policy; calculateNights(context)
+        Strategy --> Facade : saved nightly rates
+        Facade -> Pricing : create room component with rates
+        opt additional services selected
+          Facade -> Pricing : wrap with service decorators
+        end
+        Facade -> Pricing : total()
+        Pricing --> Facade : calculated snapshots and total
+        Facade -> Builder : set customer, room, dates, services, pricing
+        Facade -> Builder : build()
+        Builder --> Facade : validated Pending booking
+        Facade -> Repo : save booking and snapshots
+        Repo -> DB : INSERT and flush
+        alt concurrent exclusion conflict
+          DB --> Repo : SQLSTATE 23P01
+          Repo --> Facade : availability conflict
+          Facade -> DB : ROLLBACK
+          Facade --> API : room unavailable
+          API --> Customer : conflict
+        else insert succeeds
+          DB --> Repo : persisted within transaction
+          Repo --> Facade : saved
+          Facade -> Publisher : publish BookingCreated
+          Publisher -> Notify : handle event in same transaction
+          Notify -> DB : insert notification
+          alt subscriber or persistence failure
+            Notify --> Publisher : error
+            Publisher --> Facade : error
+            Facade -> DB : ROLLBACK
+            Facade --> API : operation failed
+            API --> Customer : error
+          else subscriber succeeds
+            Notify --> Publisher : completed
+            Publisher --> Facade : completed
+            Facade -> DB : COMMIT
+            alt commit fails
+              DB --> Facade : error
+              Facade -> DB : ROLLBACK
+              Facade --> API : operation failed
+              API --> Customer : error
+            else commit succeeds
+              DB --> Facade : committed
+              Facade --> API : booking
+              API --> Customer : 201 Created
+            end
+          end
+        end
+      end
+    end
+  end
+end
+@enduml

@@ -1,0 +1,130 @@
+@startuml
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype polyline
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classBorderColor #526477
+skinparam classBackgroundColor #F3F8FC
+skinparam classFontColor #243447
+skinparam ArrowColor #526477
+hide methods
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  name : varchar
+  email : varchar <<UQ>>
+  password_hash : text
+  role : varchar
+  created_at : timestamptz
+}
+entity "room_categories" as categories {
+  * id : uuid <<PK>>
+  --
+  name : varchar <<UQ>>
+  description : text
+  base_nightly_rate : numeric(12,2)
+}
+entity "rooms" as rooms {
+  * id : uuid <<PK>>
+  --
+  * category_id : uuid <<FK>>
+  number : varchar <<UQ>>
+  capacity : integer
+  description : text
+  photo_references : jsonb
+  is_active : boolean
+  created_at : timestamptz
+}
+entity "amenities" as amenities {
+  * id : uuid <<PK>>
+  --
+  name : varchar <<UQ>>
+}
+entity "room_amenities" as room_amenities {
+  * room_id : uuid <<PK, FK>>
+  * amenity_id : uuid <<PK, FK>>
+}
+entity "room_activity_periods" as activity {
+  * id : uuid <<PK>>
+  --
+  * room_id : uuid <<FK>>
+  start_date : date
+  end_date : date [nullable]
+}
+entity "additional_services" as services {
+  * id : uuid <<PK>>
+  --
+  type : varchar
+  description : text
+  unit_price : numeric(12,2)
+  is_active : boolean
+}
+entity "bookings" as bookings {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  * room_id : uuid <<FK>>
+  * category_id : uuid <<FK>>
+  check_in, check_out : date
+  status, pricing_strategy : varchar
+  pricing_parameters : jsonb
+  base_rate_snapshot : numeric(12,2)
+  room_subtotal, total : numeric(12,2)
+  created_at, updated_at : timestamptz
+  confirmed_at, checked_in_at : timestamptz [nullable]
+  completed_at, cancelled_at : timestamptz [nullable]
+}
+entity "booking_nightly_rates" as rates {
+  * booking_id : uuid <<PK, FK>>
+  * night_date : date <<PK>>
+  --
+  rate : numeric(12,2)
+}
+entity "booking_service_items" as items {
+  * id : uuid <<PK>>
+  --
+  * booking_id : uuid <<FK>>
+  * service_id : uuid <<FK>>
+  service_type_snapshot : varchar
+  service_description_snapshot : text
+  quantity : integer
+  unit_price_snapshot, line_total : numeric(12,2)
+}
+entity "loyalty_transactions" as loyalty {
+  * id : uuid <<PK>>
+  --
+  * booking_id : uuid <<FK, UQ>>
+  * customer_id : uuid <<FK>>
+  points : integer
+  created_at : timestamptz
+}
+entity "notifications" as notifications {
+  * id : uuid <<PK>>
+  --
+  * recipient_id : uuid <<FK>>
+  event_id : uuid
+  message : text
+  created_at : timestamptz
+  read_at : timestamptz [nullable]
+}
+
+categories ||--o{ rooms : categorizes
+categories ||--o{ bookings : snapshot
+rooms ||--o{ activity : history
+rooms ||--o{ room_amenities
+amenities ||--o{ room_amenities
+users ||--o{ bookings : customer
+rooms ||--o{ bookings
+bookings ||--|{ rates : nightly prices
+bookings ||--o{ items
+services ||--o{ items
+bookings ||--o| loyalty : award
+users ||--o{ notifications : recipient
+note bottom of loyalty
+  Composite FK (booking_id, customer_id)
+  references bookings(id, customer_id).
+end note
+@enduml
