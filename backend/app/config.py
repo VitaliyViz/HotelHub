@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     database_url: str = ""
     test_database_url: str = ""
     demo_admin_password: SecretStr | None = None
+    jwt_secret: SecretStr | None = None
+    jwt_expire_minutes: int = 60
     frontend_origin: str = "http://localhost:5173"
 
 

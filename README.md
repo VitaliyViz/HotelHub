@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1 and 2 provide the application skeleton, PostgreSQL mappings, initial Alembic migration and demonstration seed. Authentication endpoints and hotel business workflows are planned for later stages.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–3 provide the application skeleton, PostgreSQL mappings, initial Alembic migration, demonstration seed and backend registration, login and JWT authorization. Hotel business workflows and frontend authentication pages are planned for later stages.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -87,6 +87,18 @@ From `backend`, apply the migration and seed the **development** database:
 Seed data includes three room categories, nine rooms, amenities, services and `admin@hotelhub.local`. Photo references are demonstration paths; image assets are not included. Running the seed again does not duplicate or overwrite seeded records. The initial migration leaves `btree_gist` installed on downgrade because the extension may be shared.
 
 Migration and seed commands are restricted to databases named `hotelhub_dev` and `hotelhub_test`. The PostgreSQL integration tests use only **`hotelhub_test`**. They run Alembic upgrade, downgrade and re-upgrade and may add test records there. Never point the test URL at a database containing unrelated data. If `TEST_DATABASE_URL` is absent, database integration tests are skipped. For the full seed test, also set `DEMO_ADMIN_PASSWORD` locally. No test needs to modify the development database.
+
+## Authentication setup and verification
+
+Set `JWT_SECRET` in the ignored `backend/.env` to a cryptographically random value of at least 32 bytes. `JWT_EXPIRE_MINUTES` defaults to 60 and must be positive. To append a new random secret without displaying it, run this from `backend` only if `JWT_SECRET` is not already set:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; from pathlib import Path; p=Path('.env'); p.open('a', encoding='utf-8').write('\nJWT_SECRET=' + secrets.token_urlsafe(48) + '\n')"
+```
+
+Restart the backend after changing settings. In Swagger at `http://localhost:8000/docs`, use `POST /api/v1/auth/register` to create a Customer or `POST /api/v1/auth/login` with an existing account. Use the **Authorize** button with the returned Bearer token, then call `GET /api/v1/auth/me`. Public registration cannot create an Administrator; the seeded administrator can sign in with the locally configured demo password. Do not paste real credentials or tokens into committed files. Existing scrypt hashes are supported without reseeding.
+
+Authentication integration tests run only against `hotelhub_test`; the full test suite also runs the documented downgrade/upgrade cycle there. Set `TEST_DATABASE_URL`, `JWT_SECRET` and `DEMO_ADMIN_PASSWORD` in the local `.env` before running it. A missing test URL skips the PostgreSQL tests.
 
 To verify the project:
 

@@ -1,9 +1,5 @@
 """Seed sample catalog data without overwriting existing records."""
 
-import base64
-import hashlib
-import hmac
-import os
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
@@ -16,31 +12,11 @@ from sqlalchemy.engine import make_url
 from app.config import settings
 from app.infrastructure.database import create_session_factory
 from app.infrastructure.models import AdditionalService, Amenity, Room, RoomActivityPeriod, RoomAmenity, RoomCategory, User
+from app.infrastructure.security import hash_password
 
 
 def seed_id(name: str):
     return uuid5(NAMESPACE_URL, "https://hotelhub.local/seed/" + name)
-
-
-def hash_password(password: str) -> str:
-    salt = os.urandom(16)
-    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=16384, r=8, p=1, dklen=32)
-    return "scrypt$16384$8$1$" + base64.b64encode(salt).decode("ascii") + "$" + base64.b64encode(digest).decode("ascii")
-
-
-def verify_password(password: str, stored: str) -> bool:
-    try:
-        algorithm, n, r, p, salt, expected = stored.split("$")
-        if (algorithm, n, r, p) != ("scrypt", "16384", "8", "1"):
-            return False
-        salt_bytes = base64.b64decode(salt, validate=True)
-        expected_bytes = base64.b64decode(expected, validate=True)
-        if len(salt_bytes) != 16 or len(expected_bytes) != 32:
-            return False
-        actual = hashlib.scrypt(password.encode("utf-8"), salt=salt_bytes, n=16384, r=8, p=1, dklen=32)
-        return hmac.compare_digest(actual, expected_bytes)
-    except (ValueError, TypeError):
-        return False
 
 
 def seed_database(session_factory, password: str) -> None:

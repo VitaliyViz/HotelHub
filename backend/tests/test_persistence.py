@@ -16,7 +16,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
 from app.infrastructure.models import Base, Booking, LoyaltyTransaction, Room, RoomActivityPeriod, RoomCategory, User
-from app.infrastructure.seed import hash_password, seed_database, verify_password
+from app.infrastructure.seed import seed_database
+from app.infrastructure.security import hash_password, verify_password
 
 
 @pytest.fixture(scope="module")
