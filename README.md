@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. The backend, production frontend and database have not yet been initialized.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stage 1 initializes the backend and frontend with a health check and a minimal startup page. Database models, migrations and business features are planned for later stages.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -39,3 +39,37 @@ To render diagrams with a local `plantuml` executable, run `python scripts/rende
 ## Planned implementation
 
 Initialize the project, create persistence and seed data, implement authentication and the catalog, then booking creation and lifecycle. Follow with administration and reports, customer and administrator pages, integration tests and final documentation. See the [reviewable stages and traceability](docs/implementation-plan.md) for acceptance criteria and tests.
+
+## Local setup (Windows PowerShell)
+
+Install Python 3.12, Node.js 22.12 or later and npm. PostgreSQL is needed for later database work; it is not required for the Stage 1 health check. Run the following commands from the repository root in PowerShell:
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+The API runs at `http://localhost:8000`, with the health endpoint at `http://localhost:8000/api/v1/health` and Swagger UI at `http://localhost:8000/docs`. The health endpoint indicates API availability; it does not check a database connection. Backend settings are read from `backend/.env` or environment variables. The example leaves `DATABASE_URL` unset; when database work begins, set it locally to a `postgresql+psycopg://` URL using your own credentials. Do not commit `.env` files or credentials.
+
+Open a second PowerShell terminal in the repository root:
+
+```powershell
+cd frontend
+npm.cmd ci
+Copy-Item .env.example .env
+npm.cmd run dev
+```
+
+Open `http://localhost:5173`. The startup page calls the configured `VITE_API_BASE_URL` health endpoint and shows whether the backend responded. The default CORS origin is `http://localhost:5173`; if using a different frontend origin, set `FRONTEND_ORIGIN` in `backend/.env` and restart the API. `.env` files are local and ignored by Git. Google Fonts are used for the design fonts, with system fallbacks when unavailable.
+
+To verify the project:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -q
+cd ..\frontend
+npm.cmd run build
+```
