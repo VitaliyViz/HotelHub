@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stage 1 initializes the backend and frontend with a health check and a minimal startup page. Database models, migrations and business features are planned for later stages.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1 and 2 provide the application skeleton, PostgreSQL mappings, initial Alembic migration and demonstration seed. Authentication endpoints and hotel business workflows are planned for later stages.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -42,7 +42,7 @@ Initialize the project, create persistence and seed data, implement authenticati
 
 ## Local setup (Windows PowerShell)
 
-Install Python 3.12, Node.js 22.12 or later and npm. PostgreSQL is needed for later database work; it is not required for the Stage 1 health check. Run the following commands from the repository root in PowerShell:
+Install Python 3.12, Node.js 22.12 or later, npm and PostgreSQL. PostgreSQL is not required for the health check. Run the following commands from the repository root in PowerShell:
 
 ```powershell
 cd backend
@@ -52,7 +52,7 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-The API runs at `http://localhost:8000`, with the health endpoint at `http://localhost:8000/api/v1/health` and Swagger UI at `http://localhost:8000/docs`. The health endpoint indicates API availability; it does not check a database connection. Backend settings are read from `backend/.env` or environment variables. The example leaves `DATABASE_URL` unset; when database work begins, set it locally to a `postgresql+psycopg://` URL using your own credentials. Do not commit `.env` files or credentials.
+The API runs at `http://localhost:8000`, with the health endpoint at `http://localhost:8000/api/v1/health` and Swagger UI at `http://localhost:8000/docs`. The health endpoint indicates API availability; it does not check a database connection. Backend settings are read from `backend/.env` or environment variables. Do not commit `.env` files or credentials.
 
 Open a second PowerShell terminal in the repository root:
 
@@ -64,6 +64,29 @@ npm.cmd run dev
 ```
 
 Open `http://localhost:5173`. The startup page calls the configured `VITE_API_BASE_URL` health endpoint and shows whether the backend responded. The default CORS origin is `http://localhost:5173`; if using a different frontend origin, set `FRONTEND_ORIGIN` in `backend/.env` and restart the API. `.env` files are local and ignored by Git. Google Fonts are used for the design fonts, with system fallbacks when unavailable.
+
+## PostgreSQL, migrations and seed
+
+Create dedicated `hotelhub_dev` and `hotelhub_test` databases using a PostgreSQL account with database creation privileges. For example, from PowerShell, replace `YOUR_USER` with your local PostgreSQL user and let PostgreSQL prompt for its password:
+
+```powershell
+createdb -h localhost -U YOUR_USER hotelhub_dev
+createdb -h localhost -U YOUR_USER hotelhub_test
+```
+
+If `createdb` is not on `PATH`, invoke it from PostgreSQL's `bin` directory. Set `DATABASE_URL`, `TEST_DATABASE_URL` and `DEMO_ADMIN_PASSWORD` in the ignored `backend/.env`, following `backend/.env.example`. Use `postgresql+psycopg://` URLs pointing to the respective databases; URL-encode special characters in credentials. The migration account must be allowed to install PostgreSQL's `btree_gist` extension. Choose a local demo administrator password; never put a real password in this repository. The seed stores an scrypt password hash and does not overwrite an existing administrator or other catalog records.
+
+From `backend`, apply the migration and seed the **development** database:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.infrastructure.seed
+.\.venv\Scripts\python.exe -m alembic check
+```
+
+Seed data includes three room categories, nine rooms, amenities, services and `admin@hotelhub.local`. Photo references are demonstration paths; image assets are not included. Running the seed again does not duplicate or overwrite seeded records. The initial migration leaves `btree_gist` installed on downgrade because the extension may be shared.
+
+Migration and seed commands are restricted to databases named `hotelhub_dev` and `hotelhub_test`. The PostgreSQL integration tests use only **`hotelhub_test`**. They run Alembic upgrade, downgrade and re-upgrade and may add test records there. Never point the test URL at a database containing unrelated data. If `TEST_DATABASE_URL` is absent, database integration tests are skipped. For the full seed test, also set `DEMO_ADMIN_PASSWORD` locally. No test needs to modify the development database.
 
 To verify the project:
 

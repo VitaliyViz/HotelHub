@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +12,8 @@ class Settings(BaseSettings):
     )
 
     database_url: str = ""
+    test_database_url: str = ""
+    demo_admin_password: SecretStr | None = None
     frontend_origin: str = "http://localhost:5173"
 
 
