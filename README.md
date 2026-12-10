@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–4 provide the application skeleton, PostgreSQL persistence, demonstration seed, backend authentication and the public room catalog. Booking workflows and frontend authentication pages are planned for later stages.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–5 provide the application skeleton, PostgreSQL persistence, demonstration seed, backend authentication, public catalog, booking preview and creation. Booking lifecycle operations and frontend authentication pages are planned for later stages.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -115,6 +115,23 @@ Invoke-RestMethod 'http://localhost:8000/api/v1/services'
 ```
 
 Use a room ID from the list with `/api/v1/rooms/{id}`. To require several amenities, supply `amenity_id` once for each UUID; every supplied amenity must match.
+
+## Booking preview and creation
+
+Authenticated Customers can call `POST /api/v1/bookings/preview` and `POST /api/v1/bookings`. A preview does not reserve a room or guarantee a price. Creation recalculates pricing from current catalog data, records a Pending booking and its immutable price snapshots, and creates an in-app notification in the same transaction. The database prevents overlapping active bookings. The server rejects client-supplied totals, status and customer IDs.
+
+Exactly one pricing strategy is selected: stays of at least seven nights receive 10% off each night; otherwise, stays containing June–August nights use a 20% surcharge on those nights; otherwise the base rate applies. Rates and service charges use Decimal and ROUND_HALF_UP to two decimal places. Meals, transfer and SPA use explicit quantities. The implementation uses Strategy for nightly rates, Decorator for optional services, Builder for validated booking construction, Facade for the workflow and a synchronous Observer foundation for creation notifications.
+
+For example, after signing in as a Customer, obtain a room UUID from `/api/v1/rooms` and use a local token without committing it:
+
+```powershell
+$headers = @{ Authorization = 'Bearer YOUR_LOCAL_TOKEN' }
+$body = @{ room_id = 'YOUR_ROOM_UUID'; check_in = '2035-01-10'; check_out = '2035-01-12'; services = @() } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri 'http://localhost:8000/api/v1/bookings/preview' -Headers $headers -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Method Post -Uri 'http://localhost:8000/api/v1/bookings' -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+Use future dates and an available room. A service selection can be added as `{service_id, quantity}`; service IDs come from `/api/v1/services`. For automated verification, the booking tests run only against `hotelhub_test`.
 
 To verify the project:
 
