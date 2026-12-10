@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.api.auth import router as auth_router
+from app.api.catalog import router as catalog_router
 from app.api.health import router as health_router
 from app.config import settings
 
@@ -18,6 +19,7 @@ app.add_middleware(
 )
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(catalog_router, prefix="/api/v1")
 
 
 @app.exception_handler(HTTPException)

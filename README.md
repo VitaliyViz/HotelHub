@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–3 provide the application skeleton, PostgreSQL mappings, initial Alembic migration, demonstration seed and backend registration, login and JWT authorization. Hotel business workflows and frontend authentication pages are planned for later stages.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–4 provide the application skeleton, PostgreSQL persistence, demonstration seed, backend authentication and the public room catalog. Booking workflows and frontend authentication pages are planned for later stages.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -99,6 +99,22 @@ Set `JWT_SECRET` in the ignored `backend/.env` to a cryptographically random val
 Restart the backend after changing settings. In Swagger at `http://localhost:8000/docs`, use `POST /api/v1/auth/register` to create a Customer or `POST /api/v1/auth/login` with an existing account. Use the **Authorize** button with the returned Bearer token, then call `GET /api/v1/auth/me`. Public registration cannot create an Administrator; the seeded administrator can sign in with the locally configured demo password. Do not paste real credentials or tokens into committed files. Existing scrypt hashes are supported without reseeding.
 
 Authentication integration tests run only against `hotelhub_test`; the full test suite also runs the documented downgrade/upgrade cycle there. Set `TEST_DATABASE_URL`, `JWT_SECRET` and `DEMO_ADMIN_PASSWORD` in the local `.env` before running it. A missing test URL skips the PostgreSQL tests.
+
+## Public room catalog
+
+The public catalog exposes active rooms and services without authentication. Room filters combine minimum/maximum category base price, minimum capacity, repeated amenity IDs and paired check-in/check-out dates. Availability uses half-open date ranges and does not reserve a room. List responses include `items`, `page`, `page_size` and `total`; monetary amounts are decimal strings. See the [API contract](docs/api.md) for the full response and validation rules.
+
+With the backend running, examples in PowerShell are:
+
+```powershell
+Invoke-RestMethod 'http://localhost:8000/api/v1/rooms?page=1&page_size=10'
+Invoke-RestMethod 'http://localhost:8000/api/v1/rooms?min_price=2000&capacity=2&check_in=2035-01-10&check_out=2035-01-12'
+Invoke-RestMethod 'http://localhost:8000/api/v1/room-categories'
+Invoke-RestMethod 'http://localhost:8000/api/v1/amenities'
+Invoke-RestMethod 'http://localhost:8000/api/v1/services'
+```
+
+Use a room ID from the list with `/api/v1/rooms/{id}`. To require several amenities, supply `amenity_id` once for each UUID; every supplied amenity must match.
 
 To verify the project:
 
