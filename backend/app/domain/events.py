@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 
@@ -11,6 +12,7 @@ class BookingEvent:
     customer_id: UUID
     occurred_at: datetime
     type: str = "booking_created"
+    total: Decimal = Decimal("0.00")
 
 
 class BookingEventSubscriber(ABC):

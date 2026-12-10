@@ -163,13 +163,14 @@ BookingFacade ..> PricingStrategy : selects
 BookingFacade ..> RoomPricingComponent : supplies rates
 BookingBuilder ..> Booking : builds
 Booking --> "1" BookingState
-Booking ..> BookingEvent : produces
+BookingLifecycleService ..> BookingEvent : constructs
 BookingLifecycleService ..> Booking : transitions
 BookingLifecycleService ..> BookingEventPublisher : publishes
 BookingFacade ..> BookingEventPublisher : publishes
 ServiceDecorator --> "1" BookingServiceItem
 NotificationSubscriber ..> Notification : creates
 LoyaltySubscriber ..> LoyaltyTransaction : creates
+LoyaltySubscriber ..> BookingEventPublisher : publishes loyalty event
 AuthenticationService ..> User
 CatalogService ..> Room
 CustomerAccountService ..> Booking

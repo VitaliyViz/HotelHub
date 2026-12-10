@@ -1,9 +1,11 @@
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, replace
+from abc import ABC, abstractmethod
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Mapping
 from types import MappingProxyType
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from app.domain.pricing import NightlyRate, ServiceSnapshot, money
 
@@ -27,6 +29,113 @@ class Booking:
     total: Decimal
     created_at: datetime
     status: str = "Pending"
+    updated_at: datetime | None = None
+    confirmed_at: datetime | None = None
+    checked_in_at: datetime | None = None
+    completed_at: datetime | None = None
+    cancelled_at: datetime | None = None
+
+    @property
+    def state(self):
+        return STATES[self.status]()
+
+    def confirm(self, now):
+        return self.state.confirm(self, now)
+
+    def cancel(self, now):
+        return self.state.cancel(self, now)
+
+    def check_in_guest(self, now):
+        return self.state.check_in(self, now)
+
+    def check_out_guest(self, now):
+        return self.state.check_out(self, now)
+
+    def validate_extension(self):
+        self.state.validate_extension()
+
+
+class InvalidBookingState(ValueError):
+    pass
+
+
+class BookingState(ABC):
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        pass
+
+    def confirm(self, booking, now):
+        raise InvalidBookingState("Cannot confirm booking in this state")
+
+    def cancel(self, booking, now):
+        raise InvalidBookingState("Cannot cancel booking in this state")
+
+    def check_in(self, booking, now):
+        raise InvalidBookingState("Cannot check in booking in this state")
+
+    def check_out(self, booking, now):
+        raise InvalidBookingState("Cannot check out booking in this state")
+
+    def validate_extension(self):
+        raise InvalidBookingState("Cannot extend booking in this state")
+
+
+class PendingState(BookingState):
+    name = "Pending"
+    def confirm(self, booking, now):
+        return replace(booking, status="Confirmed", confirmed_at=now, updated_at=now)
+
+    def cancel(self, booking, now):
+        return _cancel(booking, now)
+
+    def validate_extension(self):
+        return None
+
+
+class ConfirmedState(BookingState):
+    name = "Confirmed"
+    def cancel(self, booking, now):
+        return _cancel(booking, now)
+
+    def check_in(self, booking, now):
+        local_date = now.astimezone(ZoneInfo("Europe/Kyiv")).date()
+        if not booking.check_in <= local_date < booking.check_out:
+            raise InvalidBookingState("Check-in date is outside the stay")
+        return replace(booking, status="CheckedIn", checked_in_at=now, updated_at=now)
+
+    def validate_extension(self):
+        return None
+
+
+class CheckedInState(BookingState):
+    name = "CheckedIn"
+    def check_out(self, booking, now):
+        if booking.checked_in_at is None or now < booking.checked_in_at:
+            raise InvalidBookingState("Check-out cannot precede check-in")
+        return replace(booking, status="Completed", completed_at=now, updated_at=now)
+
+    def validate_extension(self):
+        return None
+
+
+class CompletedState(BookingState):
+    name = "Completed"
+
+
+class CancelledState(BookingState):
+    name = "Cancelled"
+
+
+def _cancel(booking, now):
+    deadline = datetime.combine(booking.check_in, time(14), ZoneInfo("Europe/Kyiv"))
+    if booking.checked_in_at is not None or now >= deadline:
+        raise InvalidBookingState("Cancellation deadline has passed")
+    return replace(booking, status="Cancelled", cancelled_at=now, updated_at=now)
+
+
+STATES = {"Pending": PendingState, "Confirmed": ConfirmedState, "CheckedIn": CheckedInState,
+          "Completed": CompletedState, "Cancelled": CancelledState}
 
 
 class BookingBuilder:

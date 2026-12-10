@@ -5,10 +5,7 @@ skinparam linetype polyline
 skinparam classBorderColor #526477
 hide empty members
 class BookingLifecycleService {
-  +confirm(id)
-  +checkIn(id)
-  +checkOut(id)
-  +cancel(id)
+  +transition(bookingId, action, customerId)
 }
 class BookingFacade {
   +createBooking(request)
@@ -17,8 +14,10 @@ class BookingFacade {
 class BookingEvent #F4E9FF {
   id: UUID
   bookingId: UUID
+  customerId: UUID
+  occurredAt: datetime
   type: string
-  payload: snapshot
+  total: Decimal
 }
 class BookingEventPublisher #F4E9FF {
   +subscribe(subscriber)
@@ -39,6 +38,8 @@ class LoyaltyTransaction {
   points: int
 }
 BookingLifecycleService ..> BookingEventPublisher : publishes
+BookingLifecycleService ..> BookingEvent : constructs
+BookingFacade ..> BookingEvent : constructs
 BookingFacade ..> BookingEventPublisher : publishes
 BookingEventPublisher ..> BookingEvent
 BookingEventPublisher o-- "0..*" BookingEventSubscriber : notifies
@@ -46,6 +47,7 @@ BookingEventSubscriber <|.. NotificationSubscriber
 BookingEventSubscriber <|.. LoyaltySubscriber
 NotificationSubscriber ..> Notification : creates
 LoyaltySubscriber ..> LoyaltyTransaction : creates
+LoyaltySubscriber ..> BookingEventPublisher : publishes loyalty event
 note bottom of BookingEventPublisher
   Synchronous publication before commit.
   Subscribers share the lifecycle transaction.

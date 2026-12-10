@@ -15,7 +15,7 @@ from app.api.dependencies import get_session
 from app.config import settings
 from app.domain.events import BookingEventPublisher, BookingEventSubscriber
 from app.infrastructure.booking_repository import BookingRepository, NotificationSubscriber
-from app.infrastructure.models import (AdditionalService, Booking, BookingNightlyRate, BookingServiceItem,
+from app.infrastructure.models import (AdditionalService, Booking, BookingNightlyRate, BookingServiceItem, LoyaltyTransaction,
                                        Notification, Room, RoomCategory, User)
 from app.infrastructure.security import create_access_token
 from app.main import app
@@ -55,6 +55,7 @@ def booking_env():
     with factory.begin() as session:
         booking_ids = select(Booking.id).where(Booking.customer_id == ids["user"])
         session.execute(delete(Notification).where(Notification.recipient_id == ids["user"]))
+        session.execute(delete(LoyaltyTransaction).where(LoyaltyTransaction.customer_id == ids["user"]))
         session.execute(delete(BookingServiceItem).where(BookingServiceItem.booking_id.in_(booking_ids)))
         session.execute(delete(BookingNightlyRate).where(BookingNightlyRate.booking_id.in_(booking_ids)))
         session.execute(delete(Booking).where(Booking.customer_id == ids["user"]))

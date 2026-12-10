@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–5 provide the application skeleton, PostgreSQL persistence, demonstration seed, backend authentication, public catalog, booking preview and creation. Booking lifecycle operations and frontend authentication pages are planned for later stages.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–6 provide the application skeleton, PostgreSQL persistence, backend authentication, catalog, booking creation and lifecycle, and customer account endpoints. Administrative catalog management, reports and frontend authentication pages are planned for later stages.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -132,6 +132,12 @@ Invoke-RestMethod -Method Post -Uri 'http://localhost:8000/api/v1/bookings' -Hea
 ```
 
 Use future dates and an available room. A service selection can be added as `{service_id, quantity}`; service IDs come from `/api/v1/services`. For automated verification, the booking tests run only against `hotelhub_test`.
+
+## Booking lifecycle and customer account
+
+Customers can view and update their profile, view their booking history, cancel eligible bookings, extend available stays, inspect loyalty points and mark notifications as read. Administrators can confirm bookings and record check-in and check-out. The endpoints and their authorization rules are described in the [API contract](docs/api.md). Use Swagger's Bearer authorization to exercise them locally; the customer and administrator must use their own roles.
+
+`Booking` delegates transitions to `PendingState`, `ConfirmedState`, `CheckedInState`, `CompletedState` and `CancelledState`. The synchronous `BookingEventPublisher`, `NotificationSubscriber` and `LoyaltySubscriber` persist lifecycle notifications and completion points within the booking transaction. Extensions retain prior price snapshots and the saved strategy. Run the full Pytest command below against the dedicated test database to verify these operations.
 
 To verify the project:
 

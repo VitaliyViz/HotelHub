@@ -148,8 +148,10 @@ package "Events — Observer" {
   class BookingEvent #F4E9FF {
     id: UUID
     bookingId: UUID
+    customerId: UUID
+    occurredAt: datetime
     type: string
-    payload: snapshot
+    total: Decimal
   }
   class BookingEventPublisher #F4E9FF {
     +subscribe(subscriber)
@@ -167,6 +169,7 @@ package "Events — Observer" {
   BookingEventPublisher ..> BookingEvent
   NotificationSubscriber ..> Notification : creates
   LoyaltySubscriber ..> LoyaltyTransaction : creates
+  LoyaltySubscriber ..> BookingEventPublisher : publishes loyalty event
 }
 
 package "Construction — Builder" {
@@ -218,10 +221,7 @@ package "Application services" {
     +manageBookings()
   }
   class BookingLifecycleService {
-    +confirm(id)
-    +checkIn(id)
-    +checkOut(id)
-    +cancel(id)
+    +transition(bookingId, action, customerId)
   }
   AuthenticationService ..> User
   CatalogService ..> Room
@@ -264,7 +264,7 @@ User "1" -- "0..*" LoyaltyTransaction
 Booking "1" -- "0..1" LoyaltyTransaction
 User "1" -- "0..*" Notification : recipient
 Booking --> "1" BookingState : delegates to
-Booking ..> BookingEvent : produces
+BookingLifecycleService ..> BookingEvent : constructs
 BookingFacade ..> Booking : coordinates
 BookingFacade ..> BookingEventPublisher : publishes in transaction
 
