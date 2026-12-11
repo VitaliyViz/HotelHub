@@ -1,6 +1,6 @@
 # HotelHub REST API contract
 
-This is a proposed contract, not an implemented API. All paths below use the `/api/v1` prefix. Guests may access public operations; protected requests use `Authorization: Bearer <JWT>`. The server validates the token, loads the current role and checks ownership and administrator permissions; hiding UI controls is not authorization. Public registration always creates a Customer, accepts no role and rejects unexpected fields. Administrators are provisioned separately. The backend calculates all prices; requests containing a total or price are rejected rather than trusted.
+All paths below use the `/api/v1` prefix. Guests may access public operations; protected requests use `Authorization: Bearer <JWT>`. The server validates the token, loads the current role and checks ownership and administrator permissions; hiding UI controls is not authorization. Public registration always creates a Customer, accepts no role and rejects unexpected fields. Administrators are provisioned separately. The backend calculates all prices; requests containing a total or price are rejected rather than trusted.
 
 ## Conventions
 

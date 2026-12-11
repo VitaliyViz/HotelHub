@@ -21,19 +21,23 @@ class ReturningCustomersReportGenerator #E5F7F8 {
   #calculate(data, period): Report
 }
 interface ReportRepository {
-  +loadData(period): ReportData
+  +load_data(period, kind): ReportData
 }
-class AdministrationService
+class "Reports router" as ReportsRouter
+class "PostgreSQL report repository" as SqlReportRepository
 AbstractReportGenerator <|-- OccupancyReportGenerator
 AbstractReportGenerator <|-- MonthlyRevenueReportGenerator
 AbstractReportGenerator <|-- CategoryPopularityReportGenerator
 AbstractReportGenerator <|-- ReturningCustomersReportGenerator
 AbstractReportGenerator ..> ReportRepository
-AdministrationService ..> AbstractReportGenerator : selects
+ReportRepository <|.. SqlReportRepository
+ReportsRouter ..> AbstractReportGenerator : selects
 note right of AbstractReportGenerator
   generate validates the period, loads data,
   calls calculate and formats the result.
   Occupancy includes actual completed stays;
   revenue uses the completion month.
+  The repository reads a separate read-only
+  REPEATABLE READ snapshot.
 end note
 @enduml

@@ -107,6 +107,33 @@ def extend(booking_id: UUID, body: ExtensionInput, user: User = Depends(require_
 admin_router = APIRouter(prefix="/admin/bookings", tags=["administration"])
 
 
+@admin_router.get("")
+def admin_history(request: Request, page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), status: str | None = None, room_id: UUID | None = None, customer_id: UUID | None = None, user: User = Depends(require_administrator), session: Session = Depends(get_session)):
+    reject_unknown(request, {"page", "page_size", "status", "room_id", "customer_id"})
+    if status is not None and status not in {"Pending", "Confirmed", "CheckedIn", "Completed", "Cancelled"}:
+        raise HTTPException(422, detail={"code": "validation_error", "message": "Invalid status"})
+    query = select(Booking)
+    if status is not None:
+        query = query.where(Booking.status == status)
+    if room_id is not None:
+        query = query.where(Booking.room_id == room_id)
+    if customer_id is not None:
+        query = query.where(Booking.customer_id == customer_id)
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+    rows = session.scalars(query.order_by(Booking.created_at.desc(), Booking.id).offset((page - 1) * page_size).limit(page_size)).all()
+    repo = BookingUnitOfWork(session).bookings
+    return {"items": [BookingResponse.model_validate(response_data(repo.domain(row))).model_dump(mode="json") for row in rows], "page": page, "page_size": page_size, "total": total}
+
+
+@admin_router.get("/{booking_id}", response_model=BookingResponse)
+def admin_details(booking_id: UUID, request: Request, user: User = Depends(require_administrator), session: Session = Depends(get_session)):
+    reject_unknown(request, set())
+    row = session.get(Booking, booking_id)
+    if row is None:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Booking not found"})
+    return response_data(BookingUnitOfWork(session).bookings.domain(row))
+
+
 def admin_transition(booking_id, action, session, publisher):
     try:
         return response_data(BookingLifecycleService(BookingUnitOfWork(session), publisher).transition(booking_id, action))

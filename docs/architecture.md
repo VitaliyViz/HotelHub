@@ -35,7 +35,7 @@ frontend/
 docs/diagrams/
 ```
 
-This is a proposed structure, not an initialized application.
+The backend implements this layered structure; report calculations and their repository protocol are in `domain/reports.py`, and the PostgreSQL implementation is in `infrastructure/report_repository.py`.
 
 ## API and access
 
@@ -78,6 +78,8 @@ Reports use a consistent database snapshot and a requested local-date interval `
 Available room-nights are distinct room/date pairs in the elapsed report interval for which a `RoomActivityPeriod` includes that date, union the occupied room/date pairs so historical occupied nights remain in the denominator. Occupancy is `100 × occupied room-nights / available room-nights`; return no percentage when the denominator is zero. Room activation and deactivation maintain non-overlapping day-granularity activity periods transactionally; changes take effect on the current hotel-local date. If activity changes more than once on a date, the final state for that date determines its activity history. The initial active period starts on the room's creation date. Inactive rooms remain visible in historical reports; a period has an exclusive end. This denominator measures hotel room-night capacity, not currently unbooked room-nights.
 
 Monthly revenue is the sum of immutable totals of Completed bookings grouped by the Europe/Kyiv calendar month of `completed_at`, including selected services, regardless of stay dates. Category popularity counts completed bookings by category whose `completed_at` falls in the report interval. A returning customer has at least two completed bookings in their entire history as of the report's exclusive end; count each such customer once if at least one completion falls within the report interval. No payment processing is implied.
+
+The reports router authorizes the administrator before a separate connection begins a read-only `REPEATABLE READ` transaction. All data needed by a report is loaded from that snapshot; calculation does not write to the database. Occupancy percentages use two decimal places with `ROUND_HALF_UP`; money uses two decimal places. Months sort chronologically, categories by name then ID, and customers by name then ID. The current repository loads historical rows into memory, and occupancy materializes room/date pairs; large datasets or long intervals can consume substantial time and memory.
 
 ## Design principles and assumptions
 

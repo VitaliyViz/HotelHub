@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–6 provide the application skeleton, PostgreSQL persistence, backend authentication, catalog, booking creation and lifecycle, and customer account endpoints. Administrative catalog management, reports and frontend authentication pages are planned for later stages.
+Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–7 provide the application skeleton, PostgreSQL persistence, backend authentication, catalog, booking creation and lifecycle, customer account endpoints, administrative catalog and booking management, and four administrative reports. Frontend authentication and application pages remain planned.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -38,7 +38,7 @@ To render diagrams with a local `plantuml` executable, run `python scripts/rende
 
 ## Planned implementation
 
-Initialize the project, create persistence and seed data, implement authentication and the catalog, then booking creation and lifecycle. Follow with administration and reports, customer and administrator pages, integration tests and final documentation. See the [reviewable stages and traceability](docs/implementation-plan.md) for acceptance criteria and tests.
+Continue with customer and administrator pages, integration tests and final documentation. See the [reviewable stages and traceability](docs/implementation-plan.md) for acceptance criteria and tests.
 
 ## Local setup (Windows PowerShell)
 
@@ -138,6 +138,12 @@ Use future dates and an available room. A service selection can be added as `{se
 Customers can view and update their profile, view their booking history, cancel eligible bookings, extend available stays, inspect loyalty points and mark notifications as read. Administrators can confirm bookings and record check-in and check-out. The endpoints and their authorization rules are described in the [API contract](docs/api.md). Use Swagger's Bearer authorization to exercise them locally; the customer and administrator must use their own roles.
 
 `Booking` delegates transitions to `PendingState`, `ConfirmedState`, `CheckedInState`, `CompletedState` and `CancelledState`. The synchronous `BookingEventPublisher`, `NotificationSubscriber` and `LoyaltySubscriber` persist lifecycle notifications and completion points within the booking transaction. Extensions retain prior price snapshots and the saved strategy. Run the full Pytest command below against the dedicated test database to verify these operations.
+
+## Administration and reports
+
+Administrators can manage rooms, categories and additional services, inspect bookings, and request occupancy, monthly revenue, category popularity and returning customer reports. Administrative endpoints require an Administrator bearer token; dates use the exclusive interval `[start, end)` in Europe/Kyiv. See the [API contract](docs/api.md) for fields, filters and responses. Activity changes are recorded as historical room periods; catalog edits do not rewrite booking snapshots.
+
+Reports use the Template Method generators and a separate read-only PostgreSQL `REPEATABLE READ` snapshot. Percentages use two decimal places and `ROUND_HALF_UP`; revenue uses two decimal places. Monthly results sort by month, category results by name and ID, and customer results by name and ID. The current implementation loads historical report rows and materializes room-night pairs in memory, so large histories or date ranges may require substantial memory and time. See [architecture](docs/architecture.md) for the formulas.
 
 To verify the project:
 

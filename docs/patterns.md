@@ -1,6 +1,6 @@
 # Planned GoF patterns
 
-These seven patterns are a preliminary design, not an implementation. Interfaces are Python protocols or abstract classes as appropriate. Monetary calculations use `Decimal` and booking snapshots described in [architecture](architecture.md).
+The backend implements these seven patterns. Interfaces are Python protocols or abstract classes as appropriate. Monetary calculations use `Decimal` and booking snapshots described in [architecture](architecture.md).
 
 ## 1. Strategy — pricing algorithms
 
@@ -68,6 +68,6 @@ These seven patterns are a preliminary design, not an implementation. Interfaces
 
 **Participants:** `AbstractReportGenerator.generate(period)` validates the period, loads data through `ReportRepository`, calls abstract `calculate(data, period)`, and formats the result. `OccupancyReportGenerator`, `MonthlyRevenueReportGenerator`, `CategoryPopularityReportGenerator` and `ReturningCustomersReportGenerator` implement the calculation hook. Revenue filters completed bookings and groups totals by completion month.
 
-**Interactions:** An authorized admin use case selects the generator; report data uses saved booking totals, actual lifecycle timestamps and room activity history, not current room or service prices. Completed stays count toward historical occupancy; precise report intervals and formulas are defined in architecture. No report changes booking state.
+**Interactions:** The authorized reports router selects a generator. `generate` validates the period, calls the repository's `load_data(period, kind)`, invokes `calculate` and formats the response. The infrastructure repository opens a separate read-only `REPEATABLE READ` transaction after authorization, so multiple report queries see one PostgreSQL snapshot. Report data uses saved booking totals, actual lifecycle timestamps and room activity history, not current room or service prices. No report changes booking state.
 
 **Benefits and trade-offs:** Shared validation and formatting stay consistent, but inheritance makes the workflow less flexible; only meaningful variation belongs in hooks.

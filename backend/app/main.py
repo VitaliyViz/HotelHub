@@ -5,11 +5,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.api.auth import router as auth_router
+from app.api.admin_catalog import router as admin_catalog_router
 from app.api.account import router as account_router
 from app.api.booking import router as booking_router
 from app.api.booking import admin_router as admin_booking_router
 from app.api.catalog import router as catalog_router
 from app.api.health import router as health_router
+from app.api.reports import router as reports_router
 from app.config import settings
 
 app = FastAPI(title="HotelHub API", version="0.1.0")
@@ -25,6 +27,8 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(catalog_router, prefix="/api/v1")
 app.include_router(booking_router, prefix="/api/v1")
 app.include_router(admin_booking_router, prefix="/api/v1")
+app.include_router(admin_catalog_router, prefix="/api/v1")
+app.include_router(reports_router, prefix="/api/v1")
 app.include_router(account_router, prefix="/api/v1")
 
 
