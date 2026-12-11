@@ -63,7 +63,9 @@ Copy-Item .env.example .env
 npm.cmd run dev
 ```
 
-Open `http://localhost:5173`. The startup page calls the configured `VITE_API_BASE_URL` health endpoint and shows whether the backend responded. The default CORS origin is `http://localhost:5173`; if using a different frontend origin, set `FRONTEND_ORIGIN` in `backend/.env` and restart the API. `.env` files are local and ignored by Git. Google Fonts are used for the design fonts, with system fallbacks when unavailable.
+Open `http://localhost:5173`. The customer frontend uses the configured `VITE_API_BASE_URL` for authentication and the public catalog. The default CORS origin is `http://localhost:5173`; if using a different frontend origin, set `FRONTEND_ORIGIN` in `backend/.env` and restart the API. `.env` files are local and ignored by Git. Google Fonts are used for the design fonts, with system fallbacks when unavailable.
+
+The seed's `/images/rooms/economy.jpg`, `standard.jpg` and `suite.jpg` references are placeholders, so those paths map to the corresponding Figma Make prototype's Unsplash room images. These illustrative category images are not photographs of specific rooms. Other absolute or relative photo references resolve against the backend URL. The images and Google Fonts require network access. Customers can preview and submit booking requests, manage eligible bookings, view loyalty and notifications, and edit their profile. The administrator interface is not yet available.
 
 ## PostgreSQL, migrations and seed
 

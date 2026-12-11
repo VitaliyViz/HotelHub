@@ -223,6 +223,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Node.js, React and Vite
+figma-reference/
 node_modules/
 .npm/
 .pnpm-store/

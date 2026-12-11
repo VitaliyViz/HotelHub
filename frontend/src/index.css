@@ -15,3 +15,9 @@ body {
   margin: 0;
   font-family: var(--font-sans);
 }
+
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+body { background: #f7f6f2; color: #202923; }
+button, a { cursor: pointer; }
+:focus-visible { outline: 2px solid #708b78; outline-offset: 3px; }
+::selection { background: #203c32; color: white; }
