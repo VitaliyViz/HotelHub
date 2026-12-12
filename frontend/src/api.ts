@@ -1,4 +1,4 @@
-export type User = { id: string; name: string; email: string; role: 'Customer' | 'Administrator' }
+﻿export type User = { id: string; name: string; email: string; role: 'Customer' | 'Administrator' }
 export type Category = { id: string; name: string; description: string; base_nightly_rate: string }
 export type Amenity = { id: string; name: string }
 export type Service = { id: string; type: string; description: string; unit_price: string; is_active: boolean }
@@ -23,6 +23,7 @@ export async function api<T>(path: string, options: RequestInit = {}, token?: st
     throw new ApiError(message, response.status)
   }
   if (expectedStatus !== undefined && response.status !== expectedStatus) throw new ApiError('Unexpected response from server', response.status)
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 export async function allItems<T>(path: string): Promise<T[]> {
@@ -30,3 +31,9 @@ export async function allItems<T>(path: string): Promise<T[]> {
   const pages = await Promise.all(Array.from({ length: Math.ceil(first.total / 100) - 1 }, (_, i) => api<Page<T>>(`${path}?page=${i + 2}&page_size=100`)))
   return [ ...first.items, ...pages.flatMap(page => page.items) ]
 }
+
+
+export type OccupancyReport = { start: string; end: string; occupied_room_nights: number; available_room_nights: number; occupancy_percent: string | null }
+export type RevenueReport = { start: string; end: string; currency: 'UAAH'; months: { month: string; revenue: string }[] }
+export type CategoryPopularityReport = { start: string; end: string; items: { category_id: string; category_name: string; completed_bookings: number }[] }
+export type ReturningCustomersReport = { start: string; end: string; count: number; customers: { customer_id: string; name: string; completed_bookings: number }[] }

@@ -63,7 +63,7 @@ All require an Administrator JWT. `RoomInput` is `{number, category_id, capacity
 | POST `/admin/rooms` | `RoomInput`; positive capacity and unique number | 201 `Room` | 400, 401, 403, 404, 409, 422 |
 | GET `/admin/rooms/{id}` | room UUID | 200 `Room` | 401, 403, 404, 422 |
 | PATCH `/admin/rooms/{id}` | partial `RoomInput`; deactivation forbidden with Pending, Confirmed or CheckedIn bookings | 200 `Room` | 400, 401, 403, 404, 409, 422 |
-| DELETE `/admin/rooms/{id}` | reject deletion if referenced by history | 204 | 401, 403, 404, 409, 422 |
+| DELETE `/admin/rooms/{id}` | reject any booking reference or activity contributing to elapsed room nights; remove only non-historical activity and amenity links atomically | 204 | 401, 403, 404, 409, 422 |
 | GET `/admin/room-categories` | pagination | 200 paginated `Category` | 400, 401, 403, 422 |
 | POST `/admin/room-categories` | `CategoryInput` | 201 `Category` | 400, 401, 403, 409, 422 |
 | GET `/admin/room-categories/{id}` | category UUID | 200 `Category` | 401, 403, 404, 422 |

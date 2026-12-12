@@ -21,6 +21,8 @@ This is a proposed logical schema, not an executed migration. It supports one ho
 
 Foreign keys use `ON DELETE RESTRICT` by default, preserving booking, pricing, room activity and loyalty history. Catalog records referenced by history are deactivated rather than deleted. Join table entries can be removed explicitly when editing amenities. `rooms.is_active` and the activity history are updated in the same transaction; a room may have zero or more periods. Database types and constraints shown are design requirements; Alembic will create them later.
 
+Room deletion locks the room first and rejects any booking reference, regardless of status. It also rejects any activity period starting before the current Europe/Kyiv date, since such a valid period contributes at least one elapsed room night. When neither condition applies, amenity links and activity periods without elapsed nights (including same-day activity) are removed with the room in one transaction. Foreign keys remain restrictive, and any failure rolls back the cleanup. This preserves historical occupancy denominators.
+
 ## PostgreSQL constraints
 
 Install `btree_gist` via an Alembic migration where the database role is permitted to create the extension. The active booking constraint is an authoritative guard against concurrent overlapping inserts and extensions:

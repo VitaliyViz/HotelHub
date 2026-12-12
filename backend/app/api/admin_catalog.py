@@ -15,7 +15,7 @@ from app.api.catalog_schemas import CategoryPage, CategoryResponse, RoomPage, Ro
 from app.api.dependencies import get_session, require_administrator
 from app.application.room_activity import RoomActivityConflict, set_room_activity
 from app.infrastructure.catalog_repository import CatalogRepository
-from app.infrastructure.models import AdditionalService, Amenity, Room, RoomActivityPeriod, RoomAmenity, RoomCategory
+from app.infrastructure.models import AdditionalService, Amenity, Booking, Room, RoomActivityPeriod, RoomAmenity, RoomCategory
 
 router = APIRouter(prefix="/admin", tags=["administration"], dependencies=[Depends(require_administrator)])
 
@@ -195,9 +195,20 @@ def update_room(item_id: UUID, body: RoomPatch, request: Request, session: Sessi
 def delete_room(item_id: UUID, request: Request, session: Session = Depends(get_session)):
     reject_unknown(request, set())
     room = get_row(session, Room, item_id, True)
-    session.execute(delete(RoomAmenity).where(RoomAmenity.room_id == item_id))
-    session.delete(room)
-    commit(session)
+    try:
+        if session.scalar(select(Booking.id).where(Booking.room_id == item_id).limit(1)) is not None:
+            raise HTTPException(409, detail={"code": "conflict", "message": "Room is referenced by a booking"})
+        if session.scalar(select(RoomActivityPeriod.id).where(
+            RoomActivityPeriod.room_id == item_id, RoomActivityPeriod.start_date < kyiv_today()
+        ).limit(1)) is not None:
+            raise HTTPException(409, detail={"code": "conflict", "message": "Room has historical activity used by occupancy reports"})
+        session.execute(delete(RoomAmenity).where(RoomAmenity.room_id == item_id))
+        session.execute(delete(RoomActivityPeriod).where(RoomActivityPeriod.room_id == item_id))
+        session.delete(room)
+        commit(session)
+    except Exception:
+        session.rollback()
+        raise
     return Response(status_code=204)
 
 

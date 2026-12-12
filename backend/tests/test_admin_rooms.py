@@ -1,11 +1,11 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Barrier
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, event, select
 
 from app.infrastructure.models import Amenity, Room, RoomActivityPeriod, RoomAmenity, RoomCategory
 from test_booking_api import authorization, booking_env
@@ -64,7 +64,6 @@ def test_room_crud_activity_and_validation(booking_env):
         with factory() as session:
             period = session.scalar(select(RoomActivityPeriod).where(RoomActivityPeriod.room_id == room_id))
             assert period.start_date == datetime.now(ZoneInfo("Europe/Kyiv")).date() and period.end_date is None
-        assert client.delete(url, headers=admin).status_code == 409
         assert client.patch(url, headers=admin, json={"is_active": False}).status_code == 200
         assert client.patch(url, headers=admin, json={"is_active": False}).status_code == 200
         assert client.delete(url, headers=admin).status_code == 204
@@ -121,3 +120,98 @@ def test_creation_races_deactivation(booking_env):
     finally:
         with factory.begin() as session:
             session.execute(delete(RoomActivityPeriod).where(RoomActivityPeriod.room_id == ids["room"]))
+
+
+def test_delete_new_active_room_preserves_historical_occupancy(booking_env):
+    client, factory, ids, _ = booking_env
+    admin = authorization(ids["admin"])
+    today = datetime.now(ZoneInfo("Europe/Kyiv")).date()
+    params = {"start": (today - timedelta(days=3)).isoformat(), "end": (today + timedelta(days=1)).isoformat()}
+    report_url = "/api/v1/admin/reports/occupancy"
+    before = client.get(report_url, headers=admin, params=params)
+    assert before.status_code == 200
+    payload = {"number": uuid4().hex[:20], "category_id": str(ids["category"]), "capacity": 2,
+               "description": "New room", "photo_references": [], "amenity_ids": [], "is_active": True}
+    created = client.post("/api/v1/admin/rooms", headers=admin, json=payload)
+    assert created.status_code == 201
+    room_id = created.json()["id"]
+    try:
+        with factory() as session:
+            period = session.scalar(select(RoomActivityPeriod).where(RoomActivityPeriod.room_id == room_id))
+            assert period is not None and period.start_date == today
+        response = client.delete(f"/api/v1/admin/rooms/{room_id}", headers=admin)
+        assert response.status_code == 204 and response.content == b""
+        with factory() as session:
+            assert session.get(Room, room_id) is None
+            assert session.scalar(select(RoomActivityPeriod).where(RoomActivityPeriod.room_id == room_id)) is None
+        assert client.get(report_url, headers=admin, params=params).json() == before.json()
+    finally:
+        with factory.begin() as session:
+            session.execute(delete(RoomActivityPeriod).where(RoomActivityPeriod.room_id == room_id))
+            session.execute(delete(RoomAmenity).where(RoomAmenity.room_id == room_id))
+            session.execute(delete(Room).where(Room.id == room_id))
+
+
+def test_historical_activity_blocks_deletion_and_preserves_dependencies(booking_env):
+    client, factory, ids, _ = booking_env
+    room_id, amenity_id, period_id = ids["inactive_room"], uuid4(), uuid4()
+    today = datetime.now(ZoneInfo("Europe/Kyiv")).date()
+    with factory.begin() as session:
+        session.add(Amenity(id=amenity_id, name=uuid4().hex))
+        session.add(RoomActivityPeriod(id=period_id, room_id=room_id, start_date=today - timedelta(days=2), end_date=today))
+        session.flush()
+        session.add(RoomAmenity(room_id=room_id, amenity_id=amenity_id))
+    try:
+        response = client.delete(f"/api/v1/admin/rooms/{room_id}", headers=authorization(ids["admin"]))
+        assert response.status_code == 409 and "historical activity" in response.json()["error"]["message"]
+        with factory() as session:
+            assert session.get(Room, room_id) is not None
+            assert session.get(RoomActivityPeriod, period_id) is not None
+            assert session.get(RoomAmenity, (room_id, amenity_id)) is not None
+    finally:
+        with factory.begin() as session:
+            session.execute(delete(RoomAmenity).where(RoomAmenity.room_id == room_id))
+            session.execute(delete(RoomActivityPeriod).where(RoomActivityPeriod.room_id == room_id))
+            session.execute(delete(Amenity).where(Amenity.id == amenity_id))
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+def test_booking_reference_blocks_room_deletion(booking_env, terminal):
+    client, factory, ids, body = booking_env
+    result = client.post("/api/v1/bookings", headers=authorization(ids["user"]), json=body)
+    assert result.status_code == 201
+    if terminal:
+        assert client.post(f"/api/v1/bookings/{result.json()['id']}/cancel", headers=authorization(ids["user"])).status_code == 200
+    response = client.delete(f"/api/v1/admin/rooms/{ids['room']}", headers=authorization(ids["admin"]))
+    assert response.status_code == 409 and "booking" in response.json()["error"]["message"]
+    with factory() as session:
+        assert session.get(Room, ids["room"]) is not None
+
+
+def test_delete_failure_rolls_back_dependent_cleanup(booking_env):
+    client, factory, ids, _ = booking_env
+    room_id, amenity_id, period_id = ids["room"], uuid4(), uuid4()
+    today = datetime.now(ZoneInfo("Europe/Kyiv")).date()
+    with factory.begin() as session:
+        session.add(Amenity(id=amenity_id, name=uuid4().hex))
+        session.add(RoomActivityPeriod(id=period_id, room_id=room_id, start_date=today, end_date=None))
+        session.flush()
+        session.add(RoomAmenity(room_id=room_id, amenity_id=amenity_id))
+    engine = factory.kw["bind"]
+    def fail_delete(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith("DELETE FROM rooms "):
+            raise RuntimeError("Injected failure after dependent cleanup")
+    event.listen(engine, "before_cursor_execute", fail_delete)
+    try:
+        with pytest.raises(RuntimeError, match="Injected failure"):
+            client.delete(f"/api/v1/admin/rooms/{room_id}", headers=authorization(ids["admin"]))
+        with factory() as session:
+            assert session.get(Room, room_id) is not None
+            assert session.get(RoomActivityPeriod, period_id) is not None
+            assert session.get(RoomAmenity, (room_id, amenity_id)) is not None
+    finally:
+        event.remove(engine, "before_cursor_execute", fail_delete)
+        with factory.begin() as session:
+            session.execute(delete(RoomAmenity).where(RoomAmenity.room_id == room_id))
+            session.execute(delete(RoomActivityPeriod).where(RoomActivityPeriod.room_id == room_id))
+            session.execute(delete(Amenity).where(Amenity.id == amenity_id))
