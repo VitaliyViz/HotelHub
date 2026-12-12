@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { api, ApiError, type User } from './api'
 
-type Auth = { user: User | null; loading: boolean; error: string; token: string | null; login: (email: string, password: string) => Promise<void>; logout: () => void; retry: () => void; updateUser: (user: User) => void }
+type Auth = { user: User | null; loading: boolean; error: string; token: string | null; login: (email: string, password: string) => Promise<void>; logout: () => void; signOutToHome: () => void; retry: () => void; updateUser: (user: User) => void }
 const Context = createContext<Auth | null>(null)
 const key = 'hotelhub_token'
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -10,6 +11,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const logout = useCallback(() => { sessionStorage.removeItem(key); setUser(null); setError('') }, [])
+  function signOutToHome() {
+    flushSync(logout)
+    window.location.replace('/')
+  }
   useEffect(() => {
     if (!user) return
     const token = sessionStorage.getItem(key)
@@ -39,6 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = await api<User>('/auth/me', {}, result.access_token)
     sessionStorage.setItem(key, result.access_token); setUser(current); setError('')
   }
-  return <Context.Provider value={{ user, loading, error, token: user ? sessionStorage.getItem(key) : null, login, logout, retry: () => setAttempt(n => n + 1), updateUser: setUser }}>{children}</Context.Provider>
+  return <Context.Provider value={{ user, loading, error, token: user ? sessionStorage.getItem(key) : null, login, logout, signOutToHome, retry: () => setAttempt(n => n + 1), updateUser: setUser }}>{children}</Context.Provider>
 }
 export function useAuth() { const value = useContext(Context); if (!value) throw new Error('AuthProvider missing'); return value }

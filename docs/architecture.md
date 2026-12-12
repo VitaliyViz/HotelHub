@@ -14,7 +14,7 @@ HotelHub is one deployable backend (a layered monolith) and one React frontend. 
 
 The composition root wires concrete repositories and subscribers into application services. Dependency injection and repositories support this architecture; they are not counted as GoF patterns. The API never exposes persistence models directly.
 
-## Proposed directory structure
+## Directory structure
 
 ```text
 backend/
@@ -28,7 +28,7 @@ backend/
   tests/             # Pytest tests
 frontend/
   src/
-    api/             # REST client
+    api.ts           # REST client
     components/
     pages/
     App.tsx
@@ -39,7 +39,7 @@ The backend implements this layered structure; report calculations and their rep
 
 ## API and access
 
-Proposed REST modules are `auth`, `rooms` (catalog, categories and amenities), `bookings` (creation, history, cancellation and extension), `profile`, `notifications`, and `admin` (rooms, categories, services, booking operations and reports). Public catalog reads and registration/login are available to guests. JWT identifies an authenticated user; the server validates it and derives the current role from trusted data. Customer booking and profile operations check ownership. Every administrative operation checks the administrator role on the server; the UI is not an authorization boundary. Passwords are stored as secure password hashes, never as plaintext. No external email, SMS or payment gateway is involved.
+The REST API includes `auth`, `rooms` (catalog, categories and amenities), `bookings` (creation, history, cancellation and extension), `profile`, `notifications`, and `admin` (rooms, categories, services, booking operations and reports). Public catalog reads and registration/login are available to guests. JWT identifies an authenticated user; the server validates it and derives the current role from trusted data. Customer booking and profile operations check ownership. Every administrative operation checks the administrator role on the server; the UI is not an authorization boundary. Passwords are stored as secure password hashes, never as plaintext. No external email, SMS or payment gateway is involved.
 
 ## Domain model
 
@@ -83,4 +83,4 @@ The reports router authorizes the administrator before a separate connection beg
 
 ## Design principles and assumptions
 
-Services and entities have focused responsibilities (single responsibility); pricing, notifications and reports can vary through small interfaces (open/closed and dependency inversion). Implementations must honor their contracts (substitution), and interfaces expose only needed operations (interface segregation). Presentation, business rules and persistence are separated. Cancellation is allowed before 14:00 on the check-in date in Europe/Kyiv and only if check-in has not already occurred. Reporting definitions remain preliminary. No additional cancellation restrictions are assumed.
+Services and entities have focused responsibilities (single responsibility); pricing, notifications and reports can vary through small interfaces (open/closed and dependency inversion). Implementations must honor their contracts (substitution), and interfaces expose only needed operations (interface segregation). Presentation, business rules and persistence are separated. Cancellation is allowed before 14:00 on the check-in date in Europe/Kyiv and only if check-in has not already occurred. Report definitions are described above. No additional cancellation restrictions are assumed.

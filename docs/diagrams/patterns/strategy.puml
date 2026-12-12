@@ -5,8 +5,8 @@ skinparam linetype polyline
 skinparam classBorderColor #526477
 hide empty members
 class BookingFacade {
-  +createBooking(request)
-  +extendBooking(id, checkOut)
+  +create(customer_id, request)
+  +extend(customer_id, id, check_out)
 }
 interface PricingStrategy #E8F1FF {
   +calculateNights(context): NightRates

@@ -1,6 +1,6 @@
 # Implementation plan
 
-Each stage is independently reviewable; retain a working end-to-end path and favor simple Python and straightforward TypeScript over decorative work. Files below are proposed, not initialized. Each stage's essential tests are run when its implementation is introduced. The user reviews and commits changes personally.
+Each stage is independently reviewable; retain a working end-to-end path and favor simple Python and straightforward TypeScript over decorative work. The file lists describe the implemented stages; Stage 10 verification is recorded in verification.md. Each stage's essential tests are run when its implementation is introduced. The user reviews and commits changes personally.
 
 ## 1. Project initialization
 

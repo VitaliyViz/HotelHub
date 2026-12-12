@@ -176,22 +176,22 @@ package "Construction — Builder" {
   class BookingBuilder #FFF8D8 {
     +forCustomer(user): BookingBuilder
     +forRoom(room): BookingBuilder
-    +withDates(checkIn, checkOut): BookingBuilder
-    +addService(item): BookingBuilder
-    +withPricing(snapshot): BookingBuilder
-    +build(): Booking
+    +with_dates(checkIn, checkOut): BookingBuilder
+    +add_service(item): BookingBuilder
+    +with_pricing(strategy, parameters, base_rate, rates, subtotal, total): BookingBuilder
+    +build(booking_id): Booking
   }
   BookingBuilder ..> Booking : builds
 }
 
 package "Application — Facade" {
   class BookingFacade #FFE8E8 {
-    +createBooking(request): Booking
-    +extendBooking(id, checkOut): Booking
+    +create(customer_id, request): Booking
+    +extend(customer_id, id, check_out): Booking
   }
-  interface BookingRepository {
-    +getById(id, forUpdate = false): Booking
-    +isAvailable(room, checkIn, checkOut, excludeBookingId = null): bool
+  class BookingRepository {
+    +lock_booking(id)
+    +available(room, check_in, check_out, exclude_booking_id): bool
     +save(booking)
   }
   BookingFacade ..> BookingRepository
@@ -209,26 +209,11 @@ package "Application services" {
   class CatalogService {
     +browse(filters)
   }
-  class CustomerAccountService {
-    +manageProfile(user)
-    +bookingHistory(user)
-    +viewPoints(user)
-    +viewNotifications(user)
-  }
-  class AdministrationService {
-    +manageRoomsAndCategories()
-    +manageServices()
-    +manageBookings()
-  }
   class BookingLifecycleService {
     +transition(bookingId, action, customerId)
   }
   AuthenticationService ..> User
   CatalogService ..> Room
-  CustomerAccountService ..> User
-  CustomerAccountService ..> Booking
-  AdministrationService ..> Room
-  AdministrationService ..> AdditionalService
   BookingLifecycleService ..> BookingRepository
   BookingLifecycleService ..> Booking : transitions
   BookingLifecycleService ..> BookingEventPublisher : publishes in transaction

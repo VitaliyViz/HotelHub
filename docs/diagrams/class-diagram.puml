@@ -62,19 +62,16 @@ package "Domain" {
 package "Application services" {
   class AuthenticationService
   class CatalogService
-  class CustomerAccountService
-  class AdministrationService
   class BookingLifecycleService
   AuthenticationService -[hidden]right- CatalogService
-  CustomerAccountService -[hidden]right- AdministrationService
-  interface BookingRepository {
-    +getById(id, forUpdate = false): Booking
-    +isAvailable(room, dates, excludeBookingId): bool
+  class BookingRepository {
+    +lock_booking(id)
+    +available(room, check_in, check_out, exclude_booking_id): bool
     +save(booking)
 }
   class BookingFacade #FFE8E8 {
-    +createBooking(request)
-    +extendBooking(id, checkOut)
+    +create(customer_id, request)
+    +extend(customer_id, id, check_out)
 }
   BookingFacade ..> BookingRepository
   BookingLifecycleService ..> BookingRepository
@@ -139,7 +136,7 @@ package "Observer" {
 }
 package "Builder" {
   class BookingBuilder #FFF8D8 {
-  +build(): Booking
+  +build(booking_id): Booking
 }
 }
 package "Template Method" {
@@ -173,9 +170,6 @@ LoyaltySubscriber ..> LoyaltyTransaction : creates
 LoyaltySubscriber ..> BookingEventPublisher : publishes loyalty event
 AuthenticationService ..> User
 CatalogService ..> Room
-CustomerAccountService ..> Booking
-AdministrationService ..> AdditionalService
-AdministrationService ..> AbstractReportGenerator
 
 legend bottom
   |= Color |= GoF pattern |

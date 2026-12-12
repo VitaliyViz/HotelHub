@@ -34,6 +34,6 @@ export async function allItems<T>(path: string): Promise<T[]> {
 
 
 export type OccupancyReport = { start: string; end: string; occupied_room_nights: number; available_room_nights: number; occupancy_percent: string | null }
-export type RevenueReport = { start: string; end: string; currency: 'UAAH'; months: { month: string; revenue: string }[] }
+export type RevenueReport = { start: string; end: string; currency: 'UAH'; months: { month: string; revenue: string }[] }
 export type CategoryPopularityReport = { start: string; end: string; items: { category_id: string; category_name: string; completed_bookings: number }[] }
 export type ReturningCustomersReport = { start: string; end: string; count: number; customers: { customer_id: string; name: string; completed_bookings: number }[] }

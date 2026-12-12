@@ -1,4 +1,4 @@
-# Planned GoF patterns
+# Implemented GoF patterns
 
 The backend implements these seven patterns. Interfaces are Python protocols or abstract classes as appropriate. Monetary calculations use `Decimal` and booking snapshots described in [architecture](architecture.md).
 

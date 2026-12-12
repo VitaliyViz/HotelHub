@@ -5,12 +5,12 @@ skinparam linetype polyline
 skinparam classBorderColor #526477
 hide empty members
 class BookingFacade #FFE8E8 {
-  +createBooking(request): Booking
-  +extendBooking(id, checkOut): Booking
+  +create(customer_id, request): Booking
+  +extend(customer_id, id, check_out): Booking
 }
-interface BookingRepository {
-  +getById(id, forUpdate = false): Booking
-  +isAvailable(room, checkIn, checkOut, excludeBookingId = null): bool
+class BookingRepository {
+  +lock_booking(id)
+  +available(room, check_in, check_out, exclude_booking_id): bool
   +save(booking)
 }
 interface PricingStrategy {
@@ -23,7 +23,7 @@ class RoomPricingComponent {
   nightlyRates: NightRates
 }
 class BookingBuilder {
-  +build(): Booking
+  +build(booking_id): Booking
 }
 class Booking
 class BookingEventPublisher {

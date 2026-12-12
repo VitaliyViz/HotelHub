@@ -8,8 +8,8 @@ class BookingLifecycleService {
   +transition(bookingId, action, customerId)
 }
 class BookingFacade {
-  +createBooking(request)
-  +extendBooking(id, checkOut)
+  +create(customer_id, request)
+  +extend(customer_id, id, check_out)
 }
 class BookingEvent #F4E9FF {
   id: UUID

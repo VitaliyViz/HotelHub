@@ -2,9 +2,9 @@
 
 HotelHub is a university coursework project for managing a single hotel and its room bookings. It is being developed for the Software Documentation and Design Patterns course at Lviv Polytechnic National University (variant 3).
 
-The planned system supports guests browsing rooms, customers managing bookings, and administrators managing hotel operations and reports. See [requirements](docs/requirements.md) for the scope, business rules and planned design patterns.
+The system supports guests browsing rooms, customers managing bookings, and administrators managing hotel operations and reports. See [requirements](docs/requirements.md) for the scope, business rules and planned design patterns.
 
-## Planned technology
+## Technology stack
 
 - Backend: Python, FastAPI, SQLAlchemy, Alembic and PostgreSQL.
 - Frontend: React, TypeScript, Vite and Tailwind CSS.
@@ -13,7 +13,7 @@ The planned system supports guests browsing rooms, customers managing bookings, 
 
 ## Current stage
 
-Requirements, use cases, architecture, database design, API contract and the seven GoF patterns are documented. The UI/UX design milestone is complete, with all 31 design frames created and their presence verified. Stages 1–7 provide the application skeleton, PostgreSQL persistence, backend authentication, catalog, booking creation and lifecycle, customer account endpoints, administrative catalog and booking management, and four administrative reports. Frontend authentication and application pages remain planned.
+The customer and administrator interfaces, REST API and all four reports are implemented. See [verification](docs/verification.md) for requirement coverage and current verification limits.
 
 - [Requirements](docs/requirements.md)
 - [Architecture and domain model](docs/architecture.md)
@@ -36,9 +36,9 @@ All 15 PlantUML diagrams were rendered locally to [diagram exports](docs/diagram
 
 To render diagrams with a local `plantuml` executable, run `python scripts/render_diagrams.py`; alternatively use `python scripts/render_diagrams.py --jar path/to/plantuml.jar` with Java. Output goes to `docs/diagrams/exports/`. The script detects duplicate basenames, rejects invalid SVG responses and preserves previous exports on failure. Sources with external includes are rejected. To explicitly permit sending each diagram source to the official PlantUML server when no local renderer exists, use `python scripts/render_diagrams.py --server`. This opt-in sends diagram source text to the server; do not run it if that disclosure is inappropriate.
 
-## Planned implementation
+## Implementation plan
 
-Continue with customer and administrator pages, integration tests and final documentation. See the [reviewable stages and traceability](docs/implementation-plan.md) for acceptance criteria and tests.
+See the staged implementation and acceptance criteria. See the [reviewable stages and traceability](docs/implementation-plan.md) for acceptance criteria and tests.
 
 ## Local setup (Windows PowerShell)
 
@@ -65,7 +65,7 @@ npm.cmd run dev
 
 Open `http://localhost:5173`. The customer frontend uses the configured `VITE_API_BASE_URL` for authentication and the public catalog. The default CORS origin is `http://localhost:5173`; if using a different frontend origin, set `FRONTEND_ORIGIN` in `backend/.env` and restart the API. `.env` files are local and ignored by Git. Google Fonts are used for the design fonts, with system fallbacks when unavailable.
 
-The seed's `/images/rooms/economy.jpg`, `standard.jpg` and `suite.jpg` references are placeholders, so those paths map to the corresponding Figma Make prototype's Unsplash room images. These illustrative category images are not photographs of specific rooms. Other absolute or relative photo references resolve against the backend URL. The images and Google Fonts require network access. Customers can preview and submit booking requests, manage eligible bookings, view loyalty and notifications, and edit their profile. The administrator interface is not yet available.
+The seed's `/images/rooms/economy.jpg`, `standard.jpg` and `suite.jpg` references are placeholders, so those paths map to the corresponding Figma Make prototype's Unsplash room images. These illustrative category images are not photographs of specific rooms. Other absolute or relative photo references resolve against the backend URL. The images and Google Fonts require network access. Customers can preview and submit booking requests, manage eligible bookings, view loyalty and notifications, and edit their profile. Sign in as a separately provisioned administrator to use the administrator interface at `/admin`.
 
 ## PostgreSQL, migrations and seed
 
@@ -145,7 +145,7 @@ Customers can view and update their profile, view their booking history, cancel 
 
 Administrators can manage rooms, categories and additional services, inspect bookings, and request occupancy, monthly revenue, category popularity and returning customer reports. Administrative endpoints require an Administrator bearer token; dates use the exclusive interval `[start, end)` in Europe/Kyiv. See the [API contract](docs/api.md) for fields, filters and responses. Activity changes are recorded as historical room periods; catalog edits do not rewrite booking snapshots.
 
-Reports use the Template Method generators and a separate read-only PostgreSQL `REPEATABLE READ` snapshot. Percentages use two decimal places and `ROUND_HALF_UP`; revenue uses two decimal places. Monthly results sort by month, category results by name and ID, and customer results by name and ID. The current implementation loads historical report rows and materializes room-night pairs in memory, so large histories or date ranges may require substantial memory and time. See [architecture](docs/architecture.md) for the formulas.
+Reports use the Template Method generators and a separate read-only PostgreSQL `REPEATABLE READ` snapshot. Percentages use two decimal places and `ROUND_HALF_UP`; revenue uses two decimal places. Monthly results sort by month, category results by name and ID, and customer results by name and ID. The current implementation loads historical report rows and materializes room-night pairs in memory, so large histories or date ranges may require substantial memory and time. See [architecture](docs/architecture.md) for the formulas. The dashboard loads all booking pages for recent bookings and scheduled arrivals and departures, which is unsuitable for large inventories.
 
 To verify the project:
 
@@ -155,3 +155,11 @@ cd backend
 cd ..\frontend
 npm.cmd run build
 ```
+
+## Known limitations
+
+- There is no payment processing or payment gateway.
+- Notifications are in-app only; event publication is synchronous and a subscriber failure rolls back the transaction. There is no event queue or automatic retry.
+- Prototype room images and Google Fonts require external access; missing images fall back to an icon. Seed images are illustrative, not actual room photographs.
+- Dashboard booking aggregation and historical report calculations load data into memory and do not scale well to large datasets or long reporting intervals.
+- Browser verification is a separate manual step; see [verification](docs/verification.md).
