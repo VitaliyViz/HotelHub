@@ -6,6 +6,7 @@ import { Shell } from '../components/Layout'
 import { CatalogManagement } from './AdminCatalog'
 import { Modal, useAdminApi } from './AdminShared'
 import { Dashboard, Reports } from './AdminReports'
+import { handleAreaLink, navigate } from '../navigation'
 
 const nav = [['Dashboard', LayoutDashboard], ['Bookings', CalendarDays], ['Rooms', BedDouble], ['Categories', DoorOpen], ['Services', ConciergeBell], ['Reports', CreditCard]] as const
 const statuses = ['Pending', 'Confirmed', 'CheckedIn', 'Completed', 'Cancelled'] as const
@@ -33,7 +34,7 @@ function action(b: Booking) {
   if (b.status === 'CheckedIn') return { label: 'Check out', endpoint: 'check-out' }
   return null
 }
-function Bookings() {
+function Bookings({ search }: { search: string }) {
   const request = useAdminApi()
   const [filters, setFilters] = useState({ status: '', room_id: '', customer_id: '' }), [applied, setApplied] = useState(filters)
   const [page, setPage] = useState(1), [revision, refresh] = useState(0)
@@ -53,12 +54,13 @@ function Bookings() {
     return () => { active = false }
   }, [request, applied, page, revision])
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get('booking')
-    if (!id) return
+    const id = new URLSearchParams(search).get('booking')
+    sequence.current++
+    if (!id) { setSelected(null); setDetailLoading(false); setDetailError(''); return }
     let active = true; setDetailLoading(true); setDetailError('')
     request<Booking>('/bookings/' + encodeURIComponent(id)).then(b => { if (active) setSelected(b) }).catch(e => { if (active) { setDetailError(message(e)); setSelected({ id } as Booking) } }).finally(() => { if (active) setDetailLoading(false) })
     return () => { active = false }
-  }, [request])
+  }, [request, search])
   async function details(b: Booking) {
     const current = ++sequence.current; setSelected(b); setDetailLoading(true); setDetailError('')
     try {
@@ -73,7 +75,15 @@ function Bookings() {
     try { await request<Booking>(`/bookings/${encodeURIComponent(transition.id)}/${next.endpoint}`, { method: 'POST' }); setTransition(null); refresh(n => n + 1); if (selected?.id === transition.id) await details(selected) }
     catch (e) { if (!(e instanceof ApiError) || e.status >= 500) { setUncertain(true); setMutationError('The result could not be verified. Close this dialog to reload the booking before trying again.') } else setMutationError(message(e)) } finally { submitting.current = false; setPending(false) }
   }
-  const closeDetails = useCallback(() => { sequence.current++; setSelected(null); if (location.search) history.replaceState(null, '', location.pathname) }, [])
+  const closeDetails = useCallback(() => {
+    sequence.current++; setSelected(null)
+    const params = new URLSearchParams(location.search)
+    if (params.has('booking')) {
+      params.delete('booking')
+      const query = params.toString()
+      navigate(location.pathname + (query ? `?${query}` : '') + location.hash, true)
+    }
+  }, [])
   const closeTransition = useCallback(() => { if (!submitting.current) { if (uncertain) { location.reload(); return } setTransition(null); setMutationError('') } }, [uncertain])
   const roomName = (id: string) => rooms[id] ? `Room ${rooms[id].number} · ${rooms[id].category.name}` : id
   return <>
@@ -85,9 +95,10 @@ function Bookings() {
     {transition && <Modal title={`${action(transition)?.label || 'Update'} booking`} close={closeTransition}><p className="mt-5 text-sm text-black/60">Are you sure you want to {action(transition)?.label.toLowerCase()} booking <span className="break-all font-semibold">{transition.id}</span>?</p>{mutationError && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{mutationError}</p>}<div className="mt-6 flex justify-end gap-3"><button className={secondary} onClick={closeTransition} disabled={pending}>Cancel</button><button className={primary} onClick={submit} disabled={pending || uncertain}>{pending ? 'Saving…' : action(transition)?.label}</button></div></Modal>}
   </>
 }
-export function AdminArea({ path }: { path: string }) {
+export function AdminArea({ path, search }: { path: string; search: string }) {
   const { user, loading, error, retry, signOutToHome } = useAuth(); const [open, setOpen] = useState(false)
   const slug = path.slice('/admin'.length).replace(/^\//, ''), section = nav.find(([name]) => name.toLowerCase() === (slug || 'dashboard'))?.[0]
+  useEffect(() => { setOpen(false) }, [path, search])
   if (loading || error || !user || user.role !== 'Administrator') return <Shell><main className="mx-auto min-h-[60vh] max-w-7xl px-6 py-16">{loading ? <p role="status">Loading…</p> : error ? <p role="alert">{error} <button className="underline" onClick={retry}>Retry</button></p> : !user ? <p>Please <a className="underline" href="/signin">sign in</a> to continue.</p> : <p>Access denied. Administrator permission is required.</p>}</main></Shell>
-  return <div className="min-h-screen bg-ivory lg:flex">{open && <button className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation overlay"/>}<aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-forest p-6 text-white shadow-2xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 lg:shadow-none ${open ? 'translate-x-0' : '-translate-x-full'}`}><div className="flex items-center justify-between"><a href="/admin" className="flex items-center gap-3" aria-label="HotelHub admin dashboard"><span className="grid size-9 place-items-center rounded-full border border-white/40"><Leaf size={17}/></span><span><span className="block font-display text-xl">HotelHub</span><span className="block text-[9px] uppercase tracking-[.2em] text-white/55">Administration</span></span></a><button onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full bg-white/10 lg:hidden" aria-label="Close navigation"><X size={18}/></button></div><nav className="mt-10 flex-1 space-y-1" aria-label="Admin navigation">{nav.map(([name, Icon]) => <a key={name} href={name === 'Dashboard' ? '/admin' : `/admin/${name.toLowerCase()}`} aria-current={section === name ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm ${section === name ? 'bg-white/15 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'}`}><Icon size={18}/>{name}</a>)}</nav><a href="/" className="flex items-center gap-3 border-t border-white/10 pt-5 text-sm text-white/70 hover:text-white"><LogOut size={17}/> Customer website</a><button onClick={signOutToHome} className="mt-5 flex items-center gap-3 text-sm text-white/70 hover:text-white"><LogOut size={17}/> Log out</button></aside><main className="min-w-0 flex-1"><header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-black/5 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-10"><div className="flex min-w-0 items-center gap-3"><button className="grid size-10 shrink-0 place-items-center rounded-lg bg-ivory lg:hidden" onClick={() => setOpen(true)} aria-label="Open admin navigation"><Menu/></button><div><p className="font-display text-2xl">{section || 'Page not found'}</p><p className="hidden text-xs text-black/50 sm:block">{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Kyiv' }).format(new Date())}</p></div></div><div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{user.name}</p><p className="text-xs text-black/50">Administrator</p></div><span className="grid size-10 place-items-center rounded-full bg-gold font-display font-semibold text-forest">{user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span></div></header><div className="p-4 sm:p-6 lg:p-10">{section === 'Dashboard' ? <Dashboard/> : section === 'Reports' ? <Reports/> : section === 'Bookings' ? <Bookings/> : section === 'Rooms' || section === 'Categories' || section === 'Services' ? <CatalogManagement key={section} section={section}/> : <section className="rounded-xl bg-white p-6"><h1 className="font-display text-3xl">{section || 'Page not found'}</h1><p className="mt-3 text-sm text-black/60">This administration page does not exist.</p></section>}</div></main></div>
+  return <div onClick={event => { if (handleAreaLink(event, '/admin')) setOpen(false) }} className="min-h-screen bg-ivory lg:flex">{open && <button className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation overlay"/>}<aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-forest p-6 text-white shadow-2xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:translate-x-0 lg:shadow-none ${open ? 'translate-x-0' : '-translate-x-full'}`}><div className="flex items-center justify-between"><a href="/admin" className="flex items-center gap-3" aria-label="HotelHub admin dashboard"><span className="grid size-9 place-items-center rounded-full border border-white/40"><Leaf size={17}/></span><span><span className="block font-display text-xl">HotelHub</span><span className="block text-[9px] uppercase tracking-[.2em] text-white/55">Administration</span></span></a><button onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full bg-white/10 lg:hidden" aria-label="Close navigation"><X size={18}/></button></div><nav className="mt-10 flex-1 space-y-1" aria-label="Admin navigation">{nav.map(([name, Icon]) => <a key={name} href={name === 'Dashboard' ? '/admin' : `/admin/${name.toLowerCase()}`} aria-current={section === name ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm ${section === name ? 'bg-white/15 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'}`}><Icon size={18}/>{name}</a>)}</nav><a href="/" className="flex items-center gap-3 border-t border-white/10 pt-5 text-sm text-white/70 hover:text-white"><LogOut size={17}/> Customer website</a><button onClick={signOutToHome} className="mt-5 flex items-center gap-3 text-sm text-white/70 hover:text-white"><LogOut size={17}/> Log out</button></aside><main className="min-w-0 flex-1"><header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-black/5 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-10"><div className="flex min-w-0 items-center gap-3"><button className="grid size-10 shrink-0 place-items-center rounded-lg bg-ivory lg:hidden" onClick={() => setOpen(true)} aria-label="Open admin navigation"><Menu/></button><div><p className="font-display text-2xl">{section || 'Page not found'}</p><p className="hidden text-xs text-black/50 sm:block">{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Kyiv' }).format(new Date())}</p></div></div><div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{user.name}</p><p className="text-xs text-black/50">Administrator</p></div><span className="grid size-10 place-items-center rounded-full bg-gold font-display font-semibold text-forest">{user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span></div></header><div className="p-4 sm:p-6 lg:p-10">{section === 'Dashboard' ? <Dashboard/> : section === 'Reports' ? <Reports/> : section === 'Bookings' ? <Bookings search={search}/> : section === 'Rooms' || section === 'Categories' || section === 'Services' ? <CatalogManagement key={section} section={section}/> : <section className="rounded-xl bg-white p-6"><h1 className="font-display text-3xl">{section || 'Page not found'}</h1><p className="mt-3 text-sm text-black/60">This administration page does not exist.</p></section>}</div></main></div>
 }

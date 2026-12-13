@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, type Booking, type LoyaltyTransaction, type Notification, type Page, type User } from '../api'
 import { useAuth } from '../auth'
 import { Shell, buttonClass, inputClass } from '../components/Layout'
+import { handleAreaLink } from '../navigation'
 
 function useCustomerApi() {
   const { token, logout } = useAuth()
@@ -46,12 +47,12 @@ export function Account({ path }: { path: string }) {
   let content
   if (path === '/account') content = <Dashboard/>
   else if (path === '/account/bookings') content = <Bookings/>
-  else if (path.startsWith('/account/bookings/')) content = <BookingDetail id={path.slice('/account/bookings/'.length)}/>
+  else if (path.startsWith('/account/bookings/')) content = <BookingDetail key={path} id={path.slice('/account/bookings/'.length)}/>
   else if (path === '/account/loyalty') content = <Loyalty/>
   else if (path === '/account/notifications') content = <Notifications/>
   else if (path === '/account/profile') content = <Profile/>
   else content = <p>Account page not found.</p>
-  return <Shell><main className="mx-auto min-h-[70vh] max-w-7xl px-6 py-12 lg:px-10"><p className="text-xs font-semibold uppercase tracking-[.2em] text-sage">Your HotelHub account</p><h1 className="mt-2 font-display text-5xl">Welcome, {user.name}</h1><div className="mt-10 grid gap-8 lg:grid-cols-[220px_1fr]"><nav aria-label="Account" className="flex h-fit flex-wrap gap-2 rounded-xl bg-white p-4 lg:flex-col">{links.map(([label, href]) => <a key={href} href={href} aria-current={path === href || (href === '/account/bookings' && path.startsWith(href + '/')) ? 'page' : undefined} className={`rounded-lg px-4 py-3 text-sm ${path === href || (href === '/account/bookings' && path.startsWith(href + '/')) ? 'bg-forest text-white' : 'hover:bg-ivory'}`}>{label}</a>)}</nav><div className="min-w-0">{content}</div></div></main></Shell>
+  return <Shell><main onClick={event => { handleAreaLink(event, '/account') }} className="mx-auto min-h-[70vh] max-w-7xl px-6 py-12 lg:px-10"><p className="text-xs font-semibold uppercase tracking-[.2em] text-sage">Your HotelHub account</p><h1 className="mt-2 font-display text-5xl">Welcome, {user.name}</h1><div className="mt-10 grid gap-8 lg:grid-cols-[220px_1fr]"><nav aria-label="Account" className="flex h-fit flex-wrap gap-2 rounded-xl bg-white p-4 lg:flex-col">{links.map(([label, href]) => <a key={href} href={href} aria-current={path === href || (href === '/account/bookings' && path.startsWith(href + '/')) ? 'page' : undefined} className={`rounded-lg px-4 py-3 text-sm ${path === href || (href === '/account/bookings' && path.startsWith(href + '/')) ? 'bg-forest text-white' : 'hover:bg-ivory'}`}>{label}</a>)}</nav><div className="min-w-0">{content}</div></div></main></Shell>
 }
 
 function Dashboard() {
