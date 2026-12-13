@@ -5,38 +5,40 @@ skinparam linetype polyline
 skinparam classBorderColor #526477
 hide empty members
 abstract class AbstractReportGenerator #E5F7F8 {
-  +generate(period): Report
-  #calculate(data, period): Report
+  +generate(period: ReportPeriod): dict
+  +{abstract} calculate(data, period): dict
 }
 class OccupancyReportGenerator #E5F7F8 {
-  #calculate(data, period): Report
+  +calculate(data, period): dict
 }
 class MonthlyRevenueReportGenerator #E5F7F8 {
-  #calculate(data, period): Report
+  +calculate(data, period): dict
 }
 class CategoryPopularityReportGenerator #E5F7F8 {
-  #calculate(data, period): Report
+  +calculate(data, period): dict
 }
 class ReturningCustomersReportGenerator #E5F7F8 {
-  #calculate(data, period): Report
+  +calculate(data, period): dict
 }
-interface ReportRepository {
-  +load_data(period, kind): ReportData
+interface ReportRepository <<Protocol>> {
+  +load_data(period, kind): dict
 }
-class "Reports router" as ReportsRouter
-class "PostgreSQL report repository" as SqlReportRepository
+class "app.api.reports" as ReportsRouter <<module>>
+class "ReportRepository" as SqlReportRepository <<infrastructure>> {
+  +load_data(period, kind): dict
+}
 AbstractReportGenerator <|-- OccupancyReportGenerator
 AbstractReportGenerator <|-- MonthlyRevenueReportGenerator
 AbstractReportGenerator <|-- CategoryPopularityReportGenerator
 AbstractReportGenerator <|-- ReturningCustomersReportGenerator
-AbstractReportGenerator ..> ReportRepository
+AbstractReportGenerator .right.> ReportRepository
 ReportRepository <|.. SqlReportRepository
 ReportsRouter ..> AbstractReportGenerator : selects
-note right of AbstractReportGenerator
+note left of AbstractReportGenerator
   generate validates the period, loads data,
   calls calculate and formats the result.
-  Occupancy includes actual completed stays;
-  revenue uses the completion month.
+  Occupancy counts elapsed nights for Completed
+  and CheckedIn stays. Revenue uses completion month.
   The repository reads a separate read-only
   REPEATABLE READ snapshot.
 end note

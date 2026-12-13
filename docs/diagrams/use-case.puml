@@ -2,9 +2,9 @@
 left to right direction
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype polyline
-skinparam nodesep 20
-skinparam ranksep 35
+skinparam linetype spline
+skinparam nodesep 26
+skinparam ranksep 140
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam defaultFontColor #243447
@@ -58,37 +58,34 @@ rectangle "HotelHub" {
   }
 }
 
-Guest -right- Register
-Guest -right- Login
-Guest -right- Browse
-Guest -right- Filter
-Customer -right- Login
-Customer -right- Browse
-Customer -right- Filter
-Customer -right- Create
-Customer -right- Cancel
-Customer -right- Extend
-Customer -right- Profile
-Customer -right- History
-Customer -right- ViewPoints
-Customer -right- Notifications
-Login -right- Admin
-Rooms -right- Admin
-Categories -right- Admin
-Bookings -right- Admin
-ManageServices -right- Admin
-Confirm -right- Admin
-CheckIn -right- Admin
-CheckOut -right- Admin
-Occupancy -right- Admin
-Revenue -right- Admin
-Popularity -right- Admin
-Returning -right- Admin
+Guest -- Register
+Guest -- Login
+Guest -- Browse
+Guest -- Filter
+Customer -- Login
+Customer -- Browse
+Customer -- Filter
+Customer -- Create
+Customer -- Cancel
+Customer -- Extend
+Customer -- Profile
+Customer -- History
+Customer -- ViewPoints
+Customer -- Notifications
+Login --- Admin
+Rooms -- Admin
+Categories -- Admin
+Bookings -- Admin
+ManageServices -- Admin
+Confirm -- Admin
+CheckIn -- Admin
+CheckOut -- Admin
+Occupancy -- Admin
+Revenue -- Admin
+Popularity -- Admin
+Returning -- Admin
 
-Guest -[hidden]down- Customer
-Auth -[hidden]down- Catalog
-Catalog -[hidden]right- Booking
-Booking -[hidden]down- Account
-Booking -[hidden]right- Administration
-Administration -[hidden]down- Reports
+Register -[hidden]- Rooms
+Create -[hidden]- Confirm
+History -[hidden]- Occupancy
 @enduml

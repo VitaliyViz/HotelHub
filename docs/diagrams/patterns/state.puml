@@ -5,35 +5,36 @@ skinparam linetype polyline
 skinparam classBorderColor #526477
 hide empty members
 class Booking {
-  status: BookingStatus
-  checkedInAt: datetime?
-  completedAt: datetime?
-  +confirm()
-  +recordCheckIn()
-  +recordCheckOut()
-  +cancel()
-  +extend(newCheckOut)
+  status: str
+  checked_in_at: datetime?
+  completed_at: datetime?
+  +confirm(now)
+  +check_in_guest(now)
+  +check_out_guest(now)
+  +cancel(now)
+  +validate_extension()
 }
 abstract class BookingState #FFF0DB {
-  +confirm(booking)
-  +checkIn(booking)
-  +checkOut(booking)
-  +cancel(booking)
-  +extend(booking, date)
+  {abstract} name: str
+  +confirm(booking, now)
+  +check_in(booking, now)
+  +check_out(booking, now)
+  +cancel(booking, now)
+  +validate_extension()
 }
 class PendingState #FFF0DB {
-  +confirm(booking)
-  +cancel(booking)
-  +extend(booking, date)
+  +confirm(booking, now)
+  +cancel(booking, now)
+  +validate_extension()
 }
 class ConfirmedState #FFF0DB {
-  +checkIn(booking)
-  +cancel(booking)
-  +extend(booking, date)
+  +check_in(booking, now)
+  +cancel(booking, now)
+  +validate_extension()
 }
 class CheckedInState #FFF0DB {
-  +checkOut(booking)
-  +extend(booking, date)
+  +check_out(booking, now)
+  +validate_extension()
 }
 class CompletedState #FFF0DB
 class CancelledState #FFF0DB
@@ -43,10 +44,10 @@ BookingState <|-- ConfirmedState
 BookingState <|-- CheckedInState
 BookingState <|-- CompletedState
 BookingState <|-- CancelledState
-note bottom of BookingState
-  Check-in: Confirmed, local date within stay,
-  and no other booking for the room is CheckedIn.
-  Check-out: CheckedIn and instant >= checkedInAt.
-  Terminal states and invalid transitions reject changes.
+note right of BookingState
+  Check-in requires Confirmed and a date within the stay.
+  The lifecycle service also checks room occupancy.
+  Check-out requires CheckedIn and now >= checked_in_at.
+  Terminal states reject all changes.
 end note
 @enduml

@@ -1,184 +1,246 @@
 @startuml
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype polyline
-skinparam nodesep 20
-skinparam ranksep 25
 skinparam packageStyle rectangle
+skinparam packageBorderColor #94A3B8
+skinparam packageFontColor #243447
+skinparam linetype spline
+skinparam nodesep 60
+skinparam ranksep 52
 skinparam defaultFontName Arial
-skinparam defaultFontSize 12
+skinparam defaultFontSize 13
 skinparam classBorderColor #526477
 skinparam classFontColor #243447
 skinparam ArrowColor #526477
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #F3F6FA
+skinparam stereotypeFontSize 10
+skinparam stereotypeFontColor #526477
+skinparam ArrowFontSize 12
 hide empty members
 
-package "Domain" {
-  class User {
-  role: UserRole
+' Infrastructure
+class BookingUnitOfWork <<infrastructure>> {
+  +commit()
+  +rollback()
 }
-  class RoomCategory {
-  baseNightlyRate: Decimal
+class BookingRepository <<infrastructure>> {
+  +lock_booking(booking_id)
+  +save(booking)
 }
-  class Room {
-  capacity: int
-  isActive: bool
+BookingUnitOfWork *-right- "1" BookingRepository
+
+' Application services for bookings (Facade and lifecycle transitions)
+class BookingFacade <<application>> #FFE8E8 {
+  +preview(customer_id, request)
+  +create(customer_id, request)
+  +extend(customer_id, booking_id, check_out)
 }
-  class RoomActivityPeriod {
-  startDate: date
-  endDate: date?
-}
-  class Amenity
-  class Booking {
-    checkIn, checkOut: date
-    status: BookingStatus
-    checkedInAt: datetime?
-    completedAt: datetime?
-    total: Decimal
-}
-  class AdditionalService {
-  unitPrice: Decimal
-  isActive: bool
-}
-  class BookingServiceItem {
-  quantity: int
-    unitPriceSnapshot: Decimal
-}
-  class LoyaltyTransaction {
-  points: int
-}
-  class Notification
-  RoomCategory "1" -- "0..*" Room
-  Room "1" *-- "0..*" RoomActivityPeriod
-  Room "0..*" -- "0..*" Amenity
-  User "1" -- "0..*" Booking : customer
-  Room "1" -- "0..*" Booking
-  Booking "1" *-- "0..*" BookingServiceItem
-  BookingServiceItem "0..*" --> "1" AdditionalService
-  User "1" -- "0..*" LoyaltyTransaction
-  Booking "1" -- "0..1" LoyaltyTransaction
-  User "1" -- "0..*" Notification
+class BookingLifecycleService <<application>> {
+  +transition(booking_id, action, customer_id=None)
 }
 
-package "Application services" {
-  class AuthenticationService
-  class CatalogService
-  class BookingLifecycleService
-  AuthenticationService -[hidden]right- CatalogService
-  class BookingRepository {
-    +lock_booking(id)
-    +available(room, check_in, check_out, exclude_booking_id): bool
-    +save(booking)
+' Strategy
+abstract class PricingStrategy #E8F1FF {
+  +{abstract} calculate_nights(context)
 }
-  class BookingFacade #FFE8E8 {
-    +create(customer_id, request)
-    +extend(customer_id, id, check_out)
-}
-  BookingFacade ..> BookingRepository
-  BookingLifecycleService ..> BookingRepository
-}
+class StandardPricingStrategy #E8F1FF
+class SeasonalPricingStrategy #E8F1FF
+class LongStayPricingStrategy #E8F1FF
+PricingStrategy <|-- StandardPricingStrategy
+PricingStrategy <|-- SeasonalPricingStrategy
+PricingStrategy <|-- LongStayPricingStrategy
 
-package "Strategy" {
-  interface PricingStrategy #E8F1FF {
-  +calculateNights(context): NightRates
+' Decorator
+abstract class PricingComponent #E8F8EF {
+  +{abstract} total(): Decimal
 }
-  class StandardPricingStrategy #E8F1FF
-  class SeasonalPricingStrategy #E8F1FF
-  class LongStayPricingStrategy #E8F1FF
-  PricingStrategy <|.. StandardPricingStrategy
-  PricingStrategy <|.. SeasonalPricingStrategy
-  PricingStrategy <|.. LongStayPricingStrategy
+class RoomPricingComponent #E8F8EF
+abstract class ServiceDecorator #E8F8EF
+PricingComponent <|-- RoomPricingComponent
+PricingComponent <|-- ServiceDecorator
+ServiceDecorator o-up- PricingComponent : wraps 1 component
+class MealsDecorator #E8F8EF
+class TransferDecorator #E8F8EF
+class SpaDecorator #E8F8EF
+ServiceDecorator <|-- MealsDecorator
+ServiceDecorator <|-- TransferDecorator
+ServiceDecorator <|-- SpaDecorator
+
+' Observer
+class BookingEvent #F4E9FF {
+  type: str
 }
-package "Decorator" {
-  interface PricingComponent #E8F8EF {
-  +total(): Decimal
-}
-  class RoomPricingComponent #E8F8EF {
-  nightlyRates: NightRates
-}
-  abstract class ServiceDecorator #E8F8EF
-  class MealsDecorator #E8F8EF
-  class TransferDecorator #E8F8EF
-  class SpaDecorator #E8F8EF
-  PricingComponent <|.. RoomPricingComponent
-  PricingComponent <|.. ServiceDecorator
-  ServiceDecorator <|-- MealsDecorator
-  ServiceDecorator <|-- TransferDecorator
-  ServiceDecorator <|-- SpaDecorator
-  ServiceDecorator o-- "1" PricingComponent : wraps
-}
-package "State" {
-  abstract class BookingState #FFF0DB
-  class PendingState #FFF0DB
-  class ConfirmedState #FFF0DB
-  class CheckedInState #FFF0DB
-  class CompletedState #FFF0DB
-  class CancelledState #FFF0DB
-  BookingState <|-- PendingState
-  BookingState <|-- ConfirmedState
-  BookingState <|-- CheckedInState
-  BookingState <|-- CompletedState
-  BookingState <|-- CancelledState
-}
-package "Observer" {
-  class BookingEvent #F4E9FF
-  class BookingEventPublisher #F4E9FF {
+class BookingEventPublisher #F4E9FF {
   +publish(event)
 }
-  interface BookingEventSubscriber #F4E9FF {
-  +handle(event)
+abstract class BookingEventSubscriber #F4E9FF {
+  +{abstract} handle(event)
 }
-  class NotificationSubscriber #F4E9FF
-  class LoyaltySubscriber #F4E9FF
-  BookingEventSubscriber <|.. NotificationSubscriber
-  BookingEventSubscriber <|.. LoyaltySubscriber
-  BookingEventPublisher o-- "0..*" BookingEventSubscriber : notifies
-  BookingEventPublisher ..> BookingEvent
-}
-package "Builder" {
-  class BookingBuilder #FFF8D8 {
+class LoyaltySubscriber #F4E9FF
+class NotificationSubscriber #F4E9FF
+BookingEventSubscriber <|-- LoyaltySubscriber
+BookingEventSubscriber <|-- NotificationSubscriber
+BookingEventPublisher .right.> BookingEvent
+BookingEventPublisher o-- "<back:white>0..*</back>" BookingEventSubscriber : notifies
+LoyaltySubscriber .up.> BookingEventPublisher : loyalty_awarded
+
+' Builder
+class BookingBuilder #FFF8D8 {
   +build(booking_id): Booking
 }
+
+' Booking domain
+class Booking <<domain>> {
+  category_id: UUID
+  check_in: date
+  check_out: date
+  status: str
+  checked_in_at: datetime?
+  completed_at: datetime?
+  total: Decimal
 }
-package "Template Method" {
+class ServiceSnapshot <<domain>> {
+  service_id: UUID
+  quantity: int
+  unit_price: Decimal
+}
+ServiceSnapshot "0..*" -right-* "1" Booking
+
+' Customers and rewards (ORM)
+class User <<ORM>> {
+  role: str
+}
+class LoyaltyTransaction <<ORM>> {
+  points: int
+}
+class Notification <<ORM>>
+User "1" -up- "0..*" LoyaltyTransaction
+User "1" -up- "0..*" Notification : recipient
+
+' Catalog (ORM)
+class RoomCategory <<ORM>> {
+  base_nightly_rate: Decimal
+}
+class Room <<ORM>> {
+  category_id: UUID
+  number: str
+  capacity: int
+  is_active: bool
+}
+class RoomActivityPeriod <<ORM>> {
+  start_date: date
+  end_date: date?
+}
+class Amenity <<ORM>>
+class AdditionalService <<ORM>> {
+  unit_price: Decimal
+  is_active: bool
+}
+Room "0..*" -right- "1" RoomCategory
+RoomActivityPeriod "0..*" -right-* "1" Room
+Room "<back:white>0..*</back>" -- "0..*" Amenity
+
+' State
+abstract class BookingState #FFF0DB {
+  {abstract} name: str
+  +confirm(booking, now)
+  +cancel(booking, now)
+  +validate_extension()
+}
+class PendingState #FFF0DB
+class ConfirmedState #FFF0DB
+class CheckedInState #FFF0DB
+class CompletedState #FFF0DB
+class CancelledState #FFF0DB
+BookingState <|-- PendingState
+BookingState <|-- ConfirmedState
+BookingState <|-- CheckedInState
+BookingState <|-- CompletedState
+BookingState <|-- CancelledState
+
+' Catalog and authentication
+class CatalogService <<application>>
+class AuthenticationService <<application>>
+
+' Template Method
+package "Reports - Template Method" {
   abstract class AbstractReportGenerator #E5F7F8 {
-  +generate(period): Report
-}
+    +generate(period)
+    +{abstract} calculate(data, period)
+  }
+  interface ReportRepository <<Protocol>>
+  AbstractReportGenerator .right.> ReportRepository
   class OccupancyReportGenerator #E5F7F8
   class MonthlyRevenueReportGenerator #E5F7F8
   class CategoryPopularityReportGenerator #E5F7F8
   class ReturningCustomersReportGenerator #E5F7F8
-  interface ReportRepository
   AbstractReportGenerator <|-- OccupancyReportGenerator
   AbstractReportGenerator <|-- MonthlyRevenueReportGenerator
   AbstractReportGenerator <|-- CategoryPopularityReportGenerator
   AbstractReportGenerator <|-- ReturningCustomersReportGenerator
-  AbstractReportGenerator ..> ReportRepository
 }
 
-BookingFacade ..> BookingBuilder
-BookingFacade ..> PricingStrategy : selects
+' Application dependencies and subscriber effects
+BookingFacade .up.> BookingUnitOfWork
+BookingLifecycleService .up.> BookingUnitOfWork
+BookingFacade .up.> PricingStrategy : selects
 BookingFacade ..> RoomPricingComponent : supplies rates
+BookingFacade ..> PricingComponent : composes
+BookingFacade ..> Booking : extends
+BookingFacade ..> BookingBuilder : directs
 BookingBuilder ..> Booking : builds
-Booking --> "1" BookingState
-BookingLifecycleService ..> BookingEvent : constructs
 BookingLifecycleService ..> Booking : transitions
+BookingLifecycleService ..> BookingEvent : creates
 BookingLifecycleService ..> BookingEventPublisher : publishes
-BookingFacade ..> BookingEventPublisher : publishes
-ServiceDecorator --> "1" BookingServiceItem
+BookingFacade ..> BookingEventPublisher : emits
+ServiceDecorator --> "1" ServiceSnapshot : item
 NotificationSubscriber ..> Notification : creates
-LoyaltySubscriber ..> LoyaltyTransaction : creates
-LoyaltySubscriber ..> BookingEventPublisher : publishes loyalty event
-AuthenticationService ..> User
-CatalogService ..> Room
+LoyaltySubscriber ..> LoyaltyTransaction : <back:white>awards points</back>
+AuthenticationService .up.> User
+CatalogService .up.> Room
+
+' Associations to ORM entities represent identifiers in the domain model.
+Booking "0..*" --- "1" User : customer
+Booking "1" -- "<back:white>0..1</back>" LoyaltyTransaction
+Booking "0..*" -- "1" RoomCategory : booked category
+Booking "0..*" -- "1" Room
+ServiceSnapshot "<back:white>0..*</back>" --> "1" AdditionalService
+Booking --> "1" BookingState : state
+
+' Keep the pricing, booking and event flows in adjacent columns.
+PricingStrategy -[hidden]right- BookingUnitOfWork
+StandardPricingStrategy -[hidden]right- SeasonalPricingStrategy
+SeasonalPricingStrategy -[hidden]right- LongStayPricingStrategy
+LongStayPricingStrategy -[hidden]right- BookingFacade
+BookingFacade -[hidden]right- BookingLifecycleService
+
+' Pricing components, builder and event subscribers
+SeasonalPricingStrategy -[hidden]down- PricingComponent
+PricingComponent -[hidden]right- BookingEventPublisher
+ServiceDecorator -[hidden]right- RoomPricingComponent
+RoomPricingComponent -[hidden]right- BookingBuilder
+BookingBuilder -[hidden]right- BookingEventSubscriber
+MealsDecorator -[hidden]right- TransferDecorator
+TransferDecorator -[hidden]right- SpaDecorator
+SpaDecorator -[hidden]right- ServiceSnapshot
+Booking -[hidden]right- LoyaltySubscriber
+LoyaltySubscriber -[hidden]right- NotificationSubscriber
+
+' Catalog and customers flank the state hierarchy.
+AdditionalService -[hidden]right- RoomActivityPeriod
+CatalogService -[hidden]right- Amenity
+LoyaltyTransaction -[hidden]right- Notification
+RoomCategory -[hidden]right- BookingState
+BookingState -[hidden]right- LoyaltyTransaction
+CatalogService -[hidden]right- PendingState
+PendingState -[hidden]right- ConfirmedState
+ConfirmedState -[hidden]right- CheckedInState
+CheckedInState -[hidden]right- CompletedState
+CompletedState -[hidden]right- CancelledState
+CheckedInState -[hidden]down- AbstractReportGenerator
 
 legend bottom
-  |= Color |= GoF pattern |
-  | <back:#E8F1FF>   </back> | Strategy |
-  | <back:#E8F8EF>   </back> | Decorator |
-  | <back:#FFF0DB>   </back> | State |
-  | <back:#F4E9FF>   </back> | Observer |
-  | <back:#FFF8D8>   </back> | Builder |
-  | <back:#FFE8E8>   </back> | Facade |
-  | <back:#E5F7F8>   </back> | Template Method |
+  |= GoF patterns |<#E8F1FF> Strategy |<#E8F8EF> Decorator |<#FFF0DB> State |<#F4E9FF> Observer |<#FFF8D8> Builder |<#FFE8E8> Facade |<#E5F7F8> Template Method |
 endlegend
 @enduml

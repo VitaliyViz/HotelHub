@@ -3,33 +3,36 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam classBorderColor #526477
+skinparam ranksep 60
+skinparam nodesep 55
 hide empty members
-interface PricingComponent #E8F8EF {
-  +total(): Decimal
+abstract class PricingComponent #E8F8EF {
+  +{abstract} total(): Decimal
 }
 class RoomPricingComponent #E8F8EF {
-  nightlyRates: NightRates
+  nightly_rates: tuple[NightlyRate, ...]
   +total(): Decimal
 }
 abstract class ServiceDecorator #E8F8EF {
-  #item: BookingServiceItem
+  {abstract} service_type: str
   +total(): Decimal
 }
 class MealsDecorator #E8F8EF
 class TransferDecorator #E8F8EF
 class SpaDecorator #E8F8EF
-class BookingServiceItem {
+class ServiceSnapshot {
   quantity: int
-  unitPriceSnapshot: Decimal
-  lineTotal: Decimal
+  unit_price: Decimal
+  line_total: Decimal
 }
 class BookingFacade
-PricingComponent <|.. RoomPricingComponent
-PricingComponent <|.. ServiceDecorator
+PricingComponent <|-- RoomPricingComponent
+PricingComponent <|-- ServiceDecorator
 ServiceDecorator <|-- MealsDecorator
 ServiceDecorator <|-- TransferDecorator
 ServiceDecorator <|-- SpaDecorator
-ServiceDecorator o-- "1" PricingComponent : wraps
-ServiceDecorator --> "1" BookingServiceItem : charges
+ServiceDecorator o-up- PricingComponent : wraps 1 component
+ServiceDecorator --> "1" ServiceSnapshot : item
+RoomPricingComponent -[hidden]left- ServiceDecorator
 BookingFacade ..> PricingComponent : composes chain
 @enduml

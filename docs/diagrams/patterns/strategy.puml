@@ -6,31 +6,31 @@ skinparam classBorderColor #526477
 hide empty members
 class BookingFacade {
   +create(customer_id, request)
-  +extend(customer_id, id, check_out)
+  +extend(customer_id, booking_id, check_out)
 }
-interface PricingStrategy #E8F1FF {
-  +calculateNights(context): NightRates
+abstract class PricingStrategy #E8F1FF {
+  +{abstract} calculate_nights(context): tuple[NightlyRate, ...]
 }
 class StandardPricingStrategy #E8F1FF
 class SeasonalPricingStrategy #E8F1FF
 class LongStayPricingStrategy #E8F1FF
 class RoomPricingComponent {
-  nightlyRates: NightRates
+  nightly_rates: tuple[NightlyRate, ...]
   +total(): Decimal
 }
 class Booking {
-  pricingStrategy: string
-  pricingParameters: snapshot
-  nightlyRateSnapshots: list
+  pricing_strategy: str
+  pricing_parameters: Mapping[str, str]
+  nightly_rates: tuple[NightlyRate, ...]
 }
-PricingStrategy <|.. StandardPricingStrategy
-PricingStrategy <|.. SeasonalPricingStrategy
-PricingStrategy <|.. LongStayPricingStrategy
+PricingStrategy <|-- StandardPricingStrategy
+PricingStrategy <|-- SeasonalPricingStrategy
+PricingStrategy <|-- LongStayPricingStrategy
 BookingFacade ..> PricingStrategy : selects
 BookingFacade ..> RoomPricingComponent : supplies rates
 BookingFacade ..> Booking : stores snapshot
 note right of PricingStrategy
-  Select one: long-stay, seasonal, standard.
+  Priority is long-stay, seasonal, then standard.
   Extension uses the saved strategy and parameters.
 end note
 @enduml

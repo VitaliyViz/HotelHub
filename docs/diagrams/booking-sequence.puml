@@ -21,7 +21,7 @@ participant "BookingEventPublisher" as Publisher #F4E9FF
 participant "NotificationSubscriber" as Notify #F4E9FF
 
 Customer -> Frontend : submit booking
-Frontend -> API : POST booking + JWT
+Frontend -> API : POST /api/v1/bookings + JWT
 API -> Auth : validate JWT and customer role
 alt authentication or authorization fails
   Auth --> API : denied
@@ -33,18 +33,19 @@ else authenticated customer
     API --> Frontend : validation error
   else valid request
     API -> Facade : create(customer_id, request)
-    Facade -> DB : BEGIN
-    Facade -> Repo : validate active room and services; lock rows
-    Repo -> DB : SELECT ... FOR UPDATE
-    DB --> Repo : catalog data
-    Repo --> Facade : active selection
-    Facade -> Facade : validate hotel-local dates and selection
-    alt invalid selection or domain validation
+    Facade -> Facade : validate Kyiv dates and service IDs
+    opt valid dates and distinct service IDs
+      Facade -> Repo : room(room_id, lock=True)
+      Repo -> DB : SELECT room FOR UPDATE
+      DB --> Repo : room data
+      Repo --> Facade : room and category
+    end
+    alt invalid input, missing or inactive room
       Facade -> DB : ROLLBACK
-      Facade --> API : validation error
-      API --> Frontend : validation error
+      Facade --> API : booking error
+      API --> Frontend : 404 / 409 / 422
     else valid selection
-      Facade -> Repo : available(room, dates)
+      Facade -> Repo : available(room_id, check_in, check_out)
       Repo -> DB : query active overlapping bookings
       DB --> Repo : result
       Repo --> Facade : availability
@@ -53,18 +54,31 @@ else authenticated customer
         Facade --> API : room unavailable
         API --> Frontend : conflict
       else available
-        Facade -> Strategy : select policy; calculateNights(context)
-        Strategy --> Facade : saved nightly rates
+        opt services requested
+          Facade -> Repo : services(ids, lock=True)
+          Repo -> DB : SELECT services ORDER BY id FOR UPDATE
+          DB --> Repo : service rows
+          Repo --> Facade : service selection
+          break missing or inactive service
+            Facade -> DB : ROLLBACK
+            Facade --> API : booking error
+            API --> Frontend : 404 / 422
+            Frontend --> Customer : show service error
+          end
+        end
+        Facade -> Facade : select_pricing_strategy(check_in, check_out)
+        Facade -> Strategy : calculate_nights(context)
+        Strategy --> Facade : nightly rates
         Facade -> Pricing : create room component with rates
         opt additional services selected
           Facade -> Pricing : wrap with service decorators
         end
         Facade -> Pricing : total()
-        Pricing --> Facade : calculated snapshots and total
+        Pricing --> Facade : total with services
         Facade -> Builder : set customer, room, dates, services, pricing
-        Facade -> Builder : build()
+        Facade -> Builder : build(booking_id)
         Builder --> Facade : validated Pending booking
-        Facade -> Repo : save booking and snapshots
+        Facade -> Repo : save(booking)
         Repo -> DB : INSERT and flush
         alt concurrent exclusion conflict
           DB --> Repo : SQLSTATE 23P01
@@ -75,8 +89,8 @@ else authenticated customer
         else insert succeeds
           DB --> Repo : persisted within transaction
           Repo --> Facade : saved
-          Facade -> Publisher : publish BookingCreated
-          Publisher -> Notify : handle event in same transaction
+          Facade -> Publisher : publish(event) for booking_created
+          Publisher -> Notify : handle(event)
           Notify -> DB : insert notification
           alt subscriber or persistence failure
             Notify --> Publisher : error

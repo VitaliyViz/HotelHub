@@ -46,7 +46,9 @@ The backend implements these seven patterns. Interfaces are Python protocols or 
 
 **Problem and fit:** Booking creation combines required room, customer and valid dates with zero or more optional services and a calculated snapshot. A direct constructor would require callers to assemble and validate all of these in the right order.
 
-**Participants:** `BookingBuilder` takes customer, room and stay, adds optional service snapshots, accepts the calculated pricing snapshot and `build()` validates required fields, valid dates, service quantities and consistent total before returning a Pending `Booking`. The facade is the director; there is no separate director class.
+**Participants**
+
+`BookingBuilder` takes customer, room and category IDs, stay dates, creation time, optional service snapshots and the pricing snapshot. Its `build(booking_id)` method validates the required fields, dates, quantities and totals before returning a Pending `Booking`. The facade acts as the director.
 
 **Interactions:** The facade checks availability, runs Strategy and Decorator, then populates the builder. The builder never commits or makes an availability guarantee; the database enforces that at persistence.
 

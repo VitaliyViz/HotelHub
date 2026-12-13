@@ -54,7 +54,7 @@ All identifiers are stable IDs. Money is in UAH, uses `Decimal` in Python and fi
 | Amenity | id, name; a catalog attribute used in filtering. | Many-to-many with rooms. |
 | Booking | id, customer, room, check-in, exclusive check-out, status, price snapshots, total, created_at, confirmed_at, checked_in_at, completed_at, cancelled_at and updated_at; validates dates and delegates transitions to its state. Lifecycle timestamps are timezone-aware instants; transition timestamps are nullable until the corresponding transition. | One customer and room; owns service items; at most one loyalty award. |
 | AdditionalService | id, type (meals, transfer, SPA), description, current unit price, is_active; available for selection and administration. | Referenced by booking service items. |
-| BookingServiceItem | service reference, type and name snapshot, positive quantity, unit price snapshot, line total; preserves the selected charge. | Owned by exactly one booking; references one service. |
+| BookingServiceItem | Service reference, type and description snapshots, positive quantity, unit price snapshot and line total. | Owned by exactly one booking and references one service. |
 | LoyaltyTransaction | id, booking, customer, integer points and creation time; records the completion award. | Exactly one customer and booking; at most one award per booking. |
 | Notification | id, recipient, event ID, message, created time, read time; records an in-app notification. | Belongs to one user. |
 | BookingEvent | event ID, booking ID, event type and immutable event data; carries a lifecycle change to in-process subscribers. | Transient and published inside the lifecycle transaction. |

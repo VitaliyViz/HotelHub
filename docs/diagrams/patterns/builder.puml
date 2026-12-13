@@ -8,24 +8,25 @@ class BookingFacade {
   +create(customer_id, request): Booking
 }
 class BookingBuilder #FFF8D8 {
-  +forCustomer(user): BookingBuilder
-  +forRoom(room): BookingBuilder
-  +with_dates(checkIn, checkOut): BookingBuilder
+  +for_customer(customer_id): BookingBuilder
+  +for_room(room_id, category_id): BookingBuilder
+  +with_dates(check_in, check_out): BookingBuilder
   +add_service(item): BookingBuilder
   +with_pricing(strategy, parameters, base_rate, rates, subtotal, total): BookingBuilder
+  +with_created_at(value): BookingBuilder
   +build(booking_id): Booking
 }
 class Booking {
-  status: BookingStatus
+  status: str
   total: Decimal
 }
-class User
-class Room
-class BookingServiceItem
+class User <<ORM>>
+class Room <<ORM>>
+class ServiceSnapshot
 BookingFacade ..> BookingBuilder : directs
-BookingBuilder ..> User
-BookingBuilder ..> Room
-BookingBuilder ..> BookingServiceItem
+Booking "0..*" -- "1" User : customer_id
+Booking "0..*" -- "1" Room : room_id
+BookingBuilder ..> ServiceSnapshot
 BookingBuilder ..> Booking : builds Pending
-Booking "1" *-- "0..*" BookingServiceItem
+Booking "1" *-- "0..*" ServiceSnapshot
 @enduml

@@ -3,24 +3,30 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam classBorderColor #526477
+skinparam nodesep 30
 hide empty members
 class BookingFacade #FFE8E8 {
+  +preview(customer_id, request): Booking
   +create(customer_id, request): Booking
-  +extend(customer_id, id, check_out): Booking
+  +extend(customer_id, booking_id, check_out): Booking
+}
+class BookingUnitOfWork {
+  +commit()
+  +rollback()
 }
 class BookingRepository {
-  +lock_booking(id)
-  +available(room, check_in, check_out, exclude_booking_id): bool
+  +lock_booking(booking_id)
+  +available(room_id, check_in, check_out, exclude_booking_id=None): bool
   +save(booking)
 }
-interface PricingStrategy {
-  +calculateNights(context): NightRates
+abstract class PricingStrategy {
+  +{abstract} calculate_nights(context): tuple[NightlyRate, ...]
 }
-interface PricingComponent {
-  +total(): Decimal
+abstract class PricingComponent {
+  +{abstract} total(): Decimal
 }
 class RoomPricingComponent {
-  nightlyRates: NightRates
+  nightly_rates: tuple[NightlyRate, ...]
 }
 class BookingBuilder {
   +build(booking_id): Booking
@@ -29,12 +35,13 @@ class Booking
 class BookingEventPublisher {
   +publish(event)
 }
-BookingFacade ..> BookingRepository : checks and saves
+BookingFacade ..> BookingUnitOfWork
+BookingUnitOfWork *-- "1" BookingRepository : bookings
 BookingFacade ..> PricingStrategy : selects
 BookingFacade ..> RoomPricingComponent : supplies rates
 BookingFacade ..> PricingComponent : composes
 BookingFacade ..> BookingBuilder : directs
 BookingFacade ..> BookingEventPublisher : publishes in transaction
 BookingBuilder ..> Booking : builds
-PricingComponent <|.. RoomPricingComponent
+PricingComponent <|-- RoomPricingComponent
 @enduml

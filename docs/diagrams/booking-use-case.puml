@@ -3,8 +3,8 @@ left to right direction
 skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
-skinparam nodesep 25
-skinparam ranksep 40
+skinparam nodesep 28
+skinparam ranksep 54
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam defaultFontColor #243447
@@ -36,22 +36,18 @@ rectangle "HotelHub" {
   }
 }
 
-Customer -right- Create
-Customer -right- Cancel
-Customer -right- Extend
-CheckOut -right- Admin
+Customer -- Create
+Customer -- Cancel
+Customer -- Extend
+Admin -- CheckOut
 
 Services ..> Create : <<extend>>
 Create ..> Dates : <<include>>
 Create ..> Availability : <<include>>
 Create ..> Price : <<include>>
-Extend ..> Availability : <<include>>
-Extend ..> Dates : <<include>>
-Extend ..> Price : <<include>>
+Extend .up.> Availability : <<include>>
+Extend .up.> Dates : <<include>>
+Extend .up.> Price : <<include>>
 CheckOut ..> Award : <<include>>
 
-Create -[hidden]down- Cancel
-Cancel -[hidden]down- Extend
-Dates -[hidden]down- Availability
-Availability -[hidden]down- Price
 @enduml

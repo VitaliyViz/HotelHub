@@ -5,18 +5,18 @@ skinparam linetype polyline
 skinparam classBorderColor #526477
 hide empty members
 class BookingLifecycleService {
-  +transition(bookingId, action, customerId)
+  +transition(booking_id, action, customer_id=None)
 }
 class BookingFacade {
   +create(customer_id, request)
-  +extend(customer_id, id, check_out)
+  +extend(customer_id, booking_id, check_out)
 }
 class BookingEvent #F4E9FF {
   id: UUID
-  bookingId: UUID
-  customerId: UUID
-  occurredAt: datetime
-  type: string
+  booking_id: UUID
+  customer_id: UUID
+  occurred_at: datetime
+  type: str
   total: Decimal
 }
 class BookingEventPublisher #F4E9FF {
@@ -24,8 +24,8 @@ class BookingEventPublisher #F4E9FF {
   +unsubscribe(subscriber)
   +publish(event)
 }
-interface BookingEventSubscriber #F4E9FF {
-  +handle(event)
+abstract class BookingEventSubscriber #F4E9FF {
+  +{abstract} handle(event)
 }
 class NotificationSubscriber #F4E9FF {
   +handle(event)
@@ -38,18 +38,18 @@ class LoyaltyTransaction {
   points: int
 }
 BookingLifecycleService ..> BookingEventPublisher : publishes
-BookingLifecycleService ..> BookingEvent : constructs
-BookingFacade ..> BookingEvent : constructs
+BookingLifecycleService .right.> BookingEvent : creates
+BookingFacade .left.> BookingEvent : creates
 BookingFacade ..> BookingEventPublisher : publishes
-BookingEventPublisher ..> BookingEvent
+BookingEventPublisher .up.> BookingEvent
 BookingEventPublisher o-- "0..*" BookingEventSubscriber : notifies
-BookingEventSubscriber <|.. NotificationSubscriber
-BookingEventSubscriber <|.. LoyaltySubscriber
+BookingEventSubscriber <|-- NotificationSubscriber
+BookingEventSubscriber <|-- LoyaltySubscriber
 NotificationSubscriber ..> Notification : creates
 LoyaltySubscriber ..> LoyaltyTransaction : creates
-LoyaltySubscriber ..> BookingEventPublisher : publishes loyalty event
-note bottom of BookingEventPublisher
+LoyaltySubscriber ..> BookingEventPublisher : loyalty_awarded
+note right of BookingEventPublisher
   Synchronous publication before commit.
-  Subscribers share the lifecycle transaction.
+  Subscribers share the booking transaction.
 end note
 @enduml
