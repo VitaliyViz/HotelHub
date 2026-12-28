@@ -85,3 +85,16 @@ test('customer account links use the same navigation behavior', () => {
   assert.equal(handleAreaLink(event, '/account'), true)
   assert.equal(window.location.pathname, '/account/bookings/123')
 })
+
+test('administrator can switch between the website and dashboard using history', () => {
+  const { window, stack } = environment()
+  const home = click(new Anchor('/'))
+  assert.equal(handleAreaLink(home, '/'), true)
+  assert.equal(home.defaultPrevented, true)
+  assert.equal(window.location.pathname, '/')
+  assert.equal(handleAreaLink(click(new Anchor('/rooms')), '/'), false)
+  assert.equal(handleAreaLink(click(new Anchor('/#services')), '/'), false)
+  assert.equal(handleAreaLink(click(new Anchor('/admin')), '/admin'), true)
+  assert.equal(window.location.pathname, '/admin')
+  assert.equal(stack.length, 3)
+})
